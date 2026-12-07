@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --account=def-crowley-ab
-#SBATCH --output=hf.log
+#SBATCH --output=tsopt.log
 #SBATCH --mem-per-cpu=8096MB
 #SBATCH --job-name=tsopt
 #SBATCH --ntasks=4

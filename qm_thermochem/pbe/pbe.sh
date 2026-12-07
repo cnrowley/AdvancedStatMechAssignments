@@ -2,7 +2,7 @@
 #SBATCH --account=def-crowley-ab
 #SBATCH --output=pbe.log
 #SBATCH --mem-per-cpu=8096MB
-#SBATCH --job-name=pbe_ccsd
+#SBATCH --job-name=pbe
 #SBATCH --ntasks=8
 #SBATCH --nodes=1
 #SBATCH --time=3:00:00

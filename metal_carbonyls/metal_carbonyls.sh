@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --account=def-crowley-ab
-#SBATCH --output=qm_interaction.log
+#SBATCH --output=metal_carbonyls.log
 #SBATCH --mem-per-cpu=8096MB
 #SBATCH --job-name=qm_carbonyl
 #SBATCH --ntasks=8

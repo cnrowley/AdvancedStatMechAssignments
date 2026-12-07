@@ -1,4 +1,4 @@
-! MP2/aug-cc-pvtz Opt
+! MP2 aug-cc-pVTZ Opt PAL8
 
 %geom Scan
 B 0 1 = 1.0, 10.0, 91

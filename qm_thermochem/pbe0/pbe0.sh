@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --account=def-crowley-ab
-#SBATCH --output=pbe0_ccsd.log
+#SBATCH --output=pbe0.log
 #SBATCH --mem-per-cpu=8096MB
 #SBATCH --job-name=pbe0
 #SBATCH --ntasks=8

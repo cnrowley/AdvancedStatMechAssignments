@@ -1,8 +1,8 @@
 #!/bin/bash
 #SBATCH --account=def-crowley-ab
-#SBATCH --output=hf.log
+#SBATCH --output=reactants.log
 #SBATCH --mem-per-cpu=8096MB
-#SBATCH --job-name=scan
+#SBATCH --job-name=reactants
 #SBATCH --ntasks=4
 #SBATCH --nodes=1
 #SBATCH --time=3:00:00

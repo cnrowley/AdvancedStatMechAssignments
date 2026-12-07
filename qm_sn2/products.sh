@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --account=def-crowley-ab
-#SBATCH --output=hf.log
+#SBATCH --output=products.log
 #SBATCH --mem-per-cpu=8096MB
 #SBATCH --job-name=products
 #SBATCH --ntasks=4

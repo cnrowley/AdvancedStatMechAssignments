@@ -244,6 +244,24 @@ def melting_table():
     return ['model', 'MAE (K)', 'MSE (K^2)', 'R^2'], rows, missing
 
 
+def diels_alder_table():
+    """Barrier and reaction energy of every method in the Diels-Alder single-point results."""
+    path = os.path.join(ROOT, 'qm_diels_alder', 'da_results.json')
+    if not exists(path):
+        return None
+    import json
+    sp = json.load(open(path)).get('sp', {})
+    hartree_to_kj = 2625.4996
+    rows = []
+    for method, e in sp.items():
+        barrier = (e['TS'] - e['butadiene'] - e['ethene']) * hartree_to_kj
+        reaction = (e['cyclohexene'] - e['butadiene'] - e['ethene']) * hartree_to_kj
+        rows.append([method, '%.1f' % barrier, '%.1f' % reaction])
+    if not rows:
+        return None
+    return ['method / basis', 'barrier (kJ/mol)', 'reaction energy (kJ/mol)'], rows, []
+
+
 def classifier_lines(model):
     """The score tables printed by one classifier script, or None if there is no log."""
     path = os.path.join(ROOT, 'ml_classifier', model + '.out')
@@ -298,6 +316,12 @@ ASSIGNMENTS = {
         [table('final energies', lambda: energy_table('qm_thermochem'), QM_HINT)]),
     'metal_carbonyls': ('Metal carbonyls (ORCA)',
         [table('final energies', lambda: energy_table('metal_carbonyls'), QM_HINT)]),
+    'qm_diels_alder': ('Diels-Alder reaction (PySCF)', [
+        figure('qm_diels_alder/scan.png', 'Energy along the reaction coordinate (both forming C-C bonds equal).',
+               make=('qm_diels_alder', ['plot_scan.py']), inputs=['qm_diels_alder/da_results.json'],
+               hint='Run sbatch diels_alder.sh (after bash install_env.sh once); it writes da_results.json.'),
+        table('barrier and reaction energy by method', diels_alder_table,
+              'Needs da_results.json from diels_alder.py (see the figure above).')]),
     'rdf_water_methane': ('Radial distribution functions: water and methane', [
         figure('rdf_water_methane/rdf_water_methane.png', 'g(r) of TIP4P water (red) and methane (blue).',
                make=('rdf_water_methane', ['plot.py']),

@@ -1,0 +1,5 @@
+# Large generated data: regenerate with scripts/comp_orbitals.py and scripts/comp_water_mos.py
+*.npz
+__pycache__/
+*.pyc
+logs/

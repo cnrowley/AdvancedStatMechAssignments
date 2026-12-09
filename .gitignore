@@ -1,1 +1,9 @@
 report.pdf
+
+# Files the calculations generate (students make these; they do not belong in the repository)
+*.out
+*.chk
+*.log
+# The unzipped machine-learning data (the .gz files are in the repository)
+ml_classifier/*_training.csv
+ml_classifier/testset.csv

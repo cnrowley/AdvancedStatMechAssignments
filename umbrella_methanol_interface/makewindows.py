@@ -22,7 +22,7 @@ def sub(cwd, w):
 #SBATCH --time=12:00:00
 
 module purge
-module load   StdEnv/2020  intel/2020.1.217 namd-multicore/2.14
+module load StdEnv/2023 intel/2023.2.1 namd-multicore/2.14
 
 """
     p=subprocess.Popen(['sbatch'], stdin=subprocess.PIPE, stdout=subprocess.PIPE)

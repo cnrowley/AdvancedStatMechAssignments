@@ -19,7 +19,7 @@
 
 # Clear any loaded software, then load what this job needs
 module purge
-module load   StdEnv/2020  intel/2020.1.217 namd-multicore/2.14
+module load StdEnv/2023 intel/2023.2.1 namd-multicore/2.14
 
 # Run the five cycles in turn: equilibrate, produce, then unwrap the trajectory (removePBC.py)
 for CYCLE in  `seq 1 5`;

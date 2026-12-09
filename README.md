@@ -61,6 +61,21 @@ Windows users can use the same command in PowerShell, or a program such as WinSC
 | `ml_classifier` | | accuracy, precision, recall, F1 for each model |
 | `qm_*`, `metal_carbonyls` | | final energies from every output file |
 
+## Running jobs on the cluster
+
+Every `.sh` file is a **Slurm job script**. Submit it with `sbatch`, never with `bash`:
+
+```bash
+sbatch diala.sh          # correct: runs on a compute node
+bash diala.sh            # wrong: runs on the login node, which is shared and not allowed for real calculations
+squeue -u $USER          # list your jobs
+scancel <jobid>          # cancel one
+```
+
+The messages about modules being "reloaded" or "not unloaded" when a script starts are normal; they are not errors. Check the job's output file (`std.out`, or the file named in `--output`) for real problems.
+
+NAMD jobs load `StdEnv/2023 intel/2023.2.1 namd-multicore/2.14`. If a module is not found on your cluster, find the right combination with `module spider namd-multicore/2.14`. Amber (`chignolin_folding_amber/folding.sh`) uses older modules; check it with `module spider amber` before submitting.
+
 ## Directories
 
 | directory | contents |

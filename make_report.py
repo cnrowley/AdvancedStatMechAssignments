@@ -175,7 +175,7 @@ def diffusion_table():
             continue
         data = np.loadtxt(full)               # column 1: time (fs), column 2: MSD (Angstrom^2)
         t, msd = data[:, 0], data[:, 1]
-        slope = np.sum(t * msd) / np.sum(t * t)          # line through the origin (as in msd-lm.R)
+        slope = np.sum(t * msd) / np.sum(t * t)          # line through the origin
         d = slope / 6.0                                  # D in Angstrom^2 / fs
         # 1 Angstrom^2/fs = 1e-20 m^2 / 1e-15 s = 1e-5 m^2/s = 1e4 (1e-9 m^2/s)
         rows.append([solvent, '%.3e' % slope, '%.3e' % d, '%.2f' % (d * 1e4)])
@@ -280,10 +280,10 @@ ASSIGNMENTS = {
         caption='phi-psi angles of each saved frame (dots) with density contours. Alanine, glycine, proline.'),
     'hairpin_folding': dict(
         title='Beta-hairpin folding',
-        scripts=[],
+        scripts=[('hairpin_folding', ['plot.py'])],
         figures=['hairpin_folding/rgyr.png', 'hairpin_folding/hbonds.png',
                  'hairpin_folding/sasa.png', 'hairpin_folding/ss.png'],
-        caption='Made by "gnuplot plots.scr" (module load gnuplot) from folding.dat.'),
+        caption='Radius of gyration, hydrogen bonds, surface area and secondary structure against time. Needs folding.dat from analysis.tcl.'),
     'umbrella_methanol_interface': dict(
         title='Umbrella sampling: methanol at the interface',
         figures=['umbrella_methanol_interface/*.png'],
@@ -299,9 +299,11 @@ ASSIGNMENTS = {
         caption='Density along z of glycerol, headgroups, tails, ions and water. Needs the .txt files made by dens.tcl in VMD.'),
     'o2_diffusion': dict(
         title='Diffusion of O2 in water and pentane',
-        scripts=[('o2_diffusion/o2-water', ['plot-traj.py']), ('o2_diffusion/o2-pentane', ['plot-traj.py'])],
-        figures=['o2_diffusion/o2-water/o2-water_traj.png', 'o2_diffusion/o2-pentane/o2-pentane_traj.png'],
-        caption='x-y path of O2 in the five production runs (box jumps removed).',
+        scripts=[('o2_diffusion/o2-water', ['plot-traj.py']), ('o2_diffusion/o2-pentane', ['plot-traj.py']),
+                 ('o2_diffusion', ['msd_plot.py'])],
+        figures=['o2_diffusion/o2-water/o2-water_traj.png', 'o2_diffusion/o2-pentane/o2-pentane_traj.png',
+                 'o2_diffusion/msd.png'],
+        caption='x-y path of O2 in the five production runs (box jumps removed), and MSD against time (water red, pentane blue).',
         tables=[diffusion_table]),
     'rotaxane_shuttle_pmf': dict(
         title='Rotaxane shuttle: potential of mean force',

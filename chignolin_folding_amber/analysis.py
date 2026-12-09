@@ -2,7 +2,7 @@
 # Analyses the chignolin folding trajectory with MDTraj: for every frame it
 # computes the hydrogen bonds, surface area, fraction of native contacts, RMSD
 # to the NMR structure, beta-strand content and radius of gyration, and writes
-# them to mdtraj.txt (plot them with plot.R or plot.py).
+# them to mdtraj.txt (plot them with plot.py).
 #
 # Usage:  python analysis.py       (or: sbatch analysis.sh)
 

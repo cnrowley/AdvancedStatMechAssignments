@@ -18,7 +18,7 @@
 
 # Clear any loaded software, then load what this job needs
 module purge
-module load   StdEnv/2020  intel/2020.1.217 namd-multicore/2.14
+module load StdEnv/2023 intel/2023.2.1 namd-multicore/2.14
 
 # Run NAMD (molecular dynamics); the text after > is saved to a file instead of printed
 namd2 +p16 fep.conf > fep.out

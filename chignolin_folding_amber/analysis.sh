@@ -19,9 +19,12 @@
 # Clear any loaded software, then load what this job needs
 module purge
 
-module load StdEnv/2023
-module load scipy-stack/2023b
+module load StdEnv/2023 python/3.11 scipy-stack/2023b
 
-pip install mdtraj 
-# Run a Python script; the text after > is saved to a file instead of printed
+# Switch on the environment made by install.sh (run "bash install.sh" once first).
+# Compute nodes have no internet access, so nothing is installed here.
+export PYTHONNOUSERSITE=1
+source ~/simenv/bin/activate
+
+# Run the analysis; it writes mdtraj.txt
 python analysis.py

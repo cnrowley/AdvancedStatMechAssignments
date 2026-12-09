@@ -8,7 +8,14 @@ These input files and submission scripts are the basis for assignments in an adv
 
 `make_report.py` collects the main figures and tables from every assignment into one PDF (`report.pdf`, US Letter, one figure or table per page). Print it and use it to write your answers.
 
-It runs each assignment's plotting script, reads numbers out of the output files (energies, diffusion coefficients, model scores, first RDF peaks), and skips anything that has not been run yet. Skipped items are listed on the last page and in `make_report.log`, so run it again after more jobs finish.
+Every assignment lists exactly which figures and tables it should have. For each one the script runs the plotting script, checks that the result exists and is readable, and checks that it is not older than the data it was made from. **Nothing is skipped silently:**
+
+- **Page 2 is a checklist** of every item: green = OK, yellow = out-of-date figure, orange = table with some results missing, red = missing.
+- A missing item gets its own page in the PDF with a large red **MISSING**, what went wrong (for example the error from the plotting script) and how to fix it, so the page numbers do not shift and a gap cannot go unnoticed.
+- The same warnings are printed on screen and appear in `make_report.log`. The front page says how many items are missing.
+- A few items cannot be made by a script (the free energies for `fep_crown_ether_methanol`, which you read with VMD ParseFEP). They always appear as red pages as a reminder to do them by hand.
+
+Fix the red and orange items, then run it again. `python make_report.py --strict` exits with an error if anything is missing, which is handy in a script.
 
 ### 1. Generate it on the cluster
 
@@ -51,6 +58,7 @@ Windows users can use the same command in PowerShell, or a program such as WinSC
 |---|---|---|
 | `rdf_water_methane` | g(r) of water and methane | position and height of the first peak |
 | `dipeptide_phi_psi` | φ-ψ maps (Ala, Gly, Pro) | |
+| `umbrella_methanol_interface` | free energy profile of methanol (WHAM) | |
 | `hairpin_folding` | R<sub>g</sub>, H-bonds, SASA, secondary structure | |
 | `martini_popc_membrane` | density profiles | |
 | `o2_diffusion` | O₂ paths in water and pentane | MSD slope and D |
@@ -60,6 +68,31 @@ Windows users can use the same command in PowerShell, or a program such as WinSC
 | `ml_melting_point` | true vs predicted melting point | MAE, MSE, R² for each model |
 | `ml_classifier` | | accuracy, precision, recall, F1 for each model |
 | `qm_*`, `metal_carbonyls` | | final energies from every output file |
+
+## Python environment on the cluster
+
+Create the shared Python environment **once**, on the login node (it needs internet access):
+
+```bash
+bash install_python_env.sh
+```
+
+It makes `~/simenv` with scikit-learn, MDTraj and MDAnalysis from the Alliance's prebuilt packages. The Python job scripts load it themselves. Do not use `pip install --user`: packages in `~/.local` can clash with the cluster's numpy and give errors such as `numpy.dtype size changed`.
+
+## Running jobs on the cluster
+
+Every `.sh` file is a **Slurm job script**. Submit it with `sbatch`, never with `bash`:
+
+```bash
+sbatch diala.sh          # correct: runs on a compute node
+bash diala.sh            # wrong: runs on the login node, which is shared and not allowed for real calculations
+squeue -u $USER          # list your jobs
+scancel <jobid>          # cancel one
+```
+
+The messages about modules being "reloaded" or "not unloaded" when a script starts are normal; they are not errors. Check the job's output file (`std.out`, or the file named in `--output`) for real problems.
+
+NAMD jobs load `StdEnv/2023 intel/2023.2.1 namd-multicore/2.14`. If a module is not found on your cluster, find the right combination with `module spider namd-multicore/2.14`. Amber (`chignolin_folding_amber/folding.sh`) uses older modules; check it with `module spider amber` before submitting.
 
 ## Directories
 

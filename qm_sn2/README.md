@@ -7,7 +7,7 @@ The SN2 reaction of fluoride with chloromethane, studied with **ORCA 6.0.1** at 
 |---|---|---|
 | 1 | `reactants.inp` | optimise the reactant complex |
 | 2 | `products.inp` | optimise the product complex |
-| 3 | `scan.inp` | relaxed scan: distance between atoms 0 and 5 from 2.5 to 1.2 Angstrom in 27 steps |
+| 3 | `scan.inp` | relaxed scan: distance between atoms 0 and 5 from 2.5 to 1.2 Angstrom in 27 steps. Then run `python plot_scan.py` (after `module load StdEnv/2023 python/3.11 scipy-stack/2023b`), find the highest point, and copy its structure: `cp scan.NNN.xyz tsinitial.xyz` |
 | 4 | `tsopt.inp` | optimise the transition state (`Optts`) and compute frequencies |
 | 5 | `irc.inp` | follow the reaction path from the transition state |
 

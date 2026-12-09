@@ -20,6 +20,7 @@
 # Usage (from this directory, after your simulations and analyses have finished):
 #       python make_report.py                      all assignments
 #       python make_report.py o2_diffusion rdf_water_methane     only some of them
+#       python make_report.py assignment1          shortcut: all the pages of Assignment 1
 #       python make_report.py --list               show the assignment names
 #       python make_report.py --strict             exit with an error if anything is missing
 #
@@ -285,6 +286,131 @@ def diels_alder_thermo_table():
     return ['PBE0-D3(BJ)/def2-SVP', 'barrier (kJ/mol)', 'reaction (kJ/mol)'], rows, missing
 
 
+HARTREE_TO_KJ = 2625.4996
+
+
+def read_output(path):
+    """Text of an output file, or None if it is missing or empty."""
+    return open(path, errors='ignore').read() if exists(path) else None
+
+
+def thermochem_table():
+    """Enthalpy of reaction (kJ/mol) of three reactions with five methods (qm_thermochem)."""
+    base = os.path.join(ROOT, 'qm_thermochem')
+    reactions = [({'n2': 1, 'h2': 3}, {'nh3': 2}),                 # (1) N2 + 3 H2 -> 2 NH3
+                 ({'ch4': 1, 'o2': 2}, {'co2': 1, 'h2o': 2}),      # (2) CH4 + 2 O2 -> CO2 + 2 H2O
+                 ({'o2': 1, 'h2': 2}, {'h2o': 2})]                 # (3) O2 + 2 H2 -> 2 H2O
+    molecules = sorted({m for r in reactions for side in r for m in side})
+    missing, enthalpy = [], {}
+    for method in ('hf', 'pbe', 'pbe0', 'mp2'):
+        for mol in molecules:
+            path = os.path.join(base, method, mol + '.out')
+            text = read_output(path)
+            h = last_number(text, r'Total Enthalpy\s+\.\.\.') if text else None
+            if h is None:
+                missing.append('%s/%s.out: no "Total Enthalpy" (job not run or not finished?)' % (method, mol))
+            enthalpy[method, mol] = h
+    # CCSD(T)//MP2: the CCSD(T) energy plus the MP2 thermal correction to the enthalpy
+    for mol in molecules:
+        text = read_output(os.path.join(base, 'mp2', mol + '-ccsdt.out'))
+        e_cc = last_number(text, r'FINAL SINGLE POINT ENERGY') if text else None
+        mp2_text = read_output(os.path.join(base, 'mp2', mol + '.out'))
+        e_mp2 = last_number(mp2_text, r'Electronic energy\s+\.\.\.') if mp2_text else None
+        h_mp2 = enthalpy['mp2', mol]
+        if e_cc is None:
+            missing.append('mp2/%s-ccsdt.out: no CCSD(T) energy (job not run or not finished?)' % mol)
+        enthalpy['ccsdt', mol] = None if None in (e_cc, e_mp2, h_mp2) else e_cc + (h_mp2 - e_mp2)
+    rows = []
+    for method, label in (('hf', 'HF'), ('pbe', 'PBE'), ('pbe0', 'PBE0'), ('mp2', 'MP2'), ('ccsdt', 'CCSD(T)//MP2')):
+        row = [label]
+        for reactants, products in reactions:
+            try:
+                total = sum(n * enthalpy[method, m] for m, n in products.items()) - \
+                        sum(n * enthalpy[method, m] for m, n in reactants.items())
+                row.append('%.1f' % (total * HARTREE_TO_KJ))
+            except TypeError:                       # a needed enthalpy is missing
+                row.append('MISSING')
+        rows.append(row)
+    rows.append(['exptl (look up)', '', '', ''])
+    return ['model', '(1) N2 + 3 H2\n-> 2 NH3', '(2) CH4 + 2 O2\n-> CO2 + 2 H2O', '(3) O2 + 2 H2\n-> 2 H2O'], rows, sorted(set(missing))
+
+
+def carbonyl_table():
+    """CO stretch, CO bond order and HOMO energy of CO and the M(CO)6 complexes (metal_carbonyls)."""
+    base = os.path.join(ROOT, 'metal_carbonyls')
+    species = [('CO', 'co', 2142), ('[Ti(CO)6]2-', 'ti-co6', 1750), ('[V(CO)6]-', 'v-co6', 1847),
+               ('Cr(CO)6', 'cr-co6', 1986), ('[Mn(CO)6]+', 'mn-co6', 2100), ('[Fe(CO)6]2+', 'fe-co6', 2204),
+               ('[Ru(CO)6]2+', 'ru-co6', 2199), ('[Os(CO)6]2+', 'os-co6', 2190)]
+    rows, missing = [], []
+    for label, name, expt in species:
+        text = read_output(os.path.join(base, name + '.out'))
+        if text is None:
+            rows.append([label, str(expt), 'MISSING', '-', '-'])
+            missing.append(name + '.out not found (job not run or not finished?)')
+            continue
+        # IR spectrum: the carbonyl stretch is the most intense mode between 1700 and 2300 cm-1
+        ir = text.rsplit('IR SPECTRUM', 1)[-1] if 'IR SPECTRUM' in text else ''
+        modes = [(float(f), float(i)) for f, i in re.findall(r'^\s*\d+:\s+(-?\d+\.\d+)\s+\S+\s+(\d+\.\d+)', ir, re.M)
+                 if 1700 < float(f) < 2300]
+        freq = '%.0f' % max(modes, key=lambda m: m[1])[0] if modes else 'NOT FOUND'
+        # Mayer bond order of the C-O bond in the LAST (optimised-geometry) listing
+        block = text.rsplit('Mayer bond orders larger', 1)[-1] if 'Mayer bond orders larger' in text else ''
+        orders = re.findall(r'B\(\s*\d+-C\s*,\s*\d+-O\s*\)\s*:\s*(\d+\.\d+)', block)
+        order = orders[0] if orders else 'NOT FOUND'
+        # HOMO: the last orbital with occupation 2.0 in the LAST orbital energy table
+        homo = 'NOT FOUND'
+        if 'ORBITAL ENERGIES' in text:
+            table = text.rsplit('ORBITAL ENERGIES', 1)[-1].splitlines()[4:]
+            for line in table:
+                cols = line.split()
+                if len(cols) != 4:
+                    break
+                if float(cols[1]) >= 1.9:
+                    homo = cols[3]
+        for what, value in (('IR carbonyl stretch', freq), ('Mayer bond order', order), ('HOMO energy', homo)):
+            if value == 'NOT FOUND':
+                missing.append('%s.out: %s not found (job failed or still running?)' % (name, what))
+        rows.append([label, str(expt), freq, order, homo])
+    return ['species', 'exptl CO stretch\n(cm-1)', 'DFT CO stretch\n(cm-1)', 'CO bond\norder', 'HOMO energy\n(eV)'], rows, missing
+
+
+def sn2_table():
+    """Gibbs energies, barrier, imaginary frequency and Eyring rate constant of the SN2 reaction."""
+    base = os.path.join(ROOT, 'qm_sn2')
+    gibbs, missing = {}, []
+    for name in ('reactants', 'tsopt', 'products'):
+        text = read_output(os.path.join(base, name + '.out'))
+        g = last_number(text, r'Final Gibbs free energy\s+\.\.\.') if text else None
+        if g is None:
+            missing.append(name + '.out: no "Final Gibbs free energy" (job not run or not finished?)')
+        gibbs[name] = g
+    imaginary = None
+    ts_text = read_output(os.path.join(base, 'tsopt.out'))
+    if ts_text and 'VIBRATIONAL FREQUENCIES' in ts_text:
+        block = ts_text.rsplit('VIBRATIONAL FREQUENCIES', 1)[-1]
+        negative = [float(f) for f in re.findall(r'^\s*\d+:\s+(-\d+\.\d+)\s+cm', block, re.M)]
+        imaginary = negative
+        if len(negative) != 1:
+            missing.append('tsopt.out has %d imaginary frequencies (need exactly 1)' % len(negative))
+    rows = [['G(reactants) (Eh)', '%.6f' % gibbs['reactants'] if gibbs['reactants'] else 'MISSING'],
+            ['G(transition state) (Eh)', '%.6f' % gibbs['tsopt'] if gibbs['tsopt'] else 'MISSING'],
+            ['G(products) (Eh)', '%.6f' % gibbs['products'] if gibbs['products'] else 'MISSING'],
+            ['imaginary frequency (cm-1)', ', '.join('%.1f' % f for f in imaginary) if imaginary else 'MISSING']]
+    if gibbs['reactants'] and gibbs['products']:
+        rows.append(['G of reaction (kJ/mol)', '%.1f' % ((gibbs['products'] - gibbs['reactants']) * HARTREE_TO_KJ)])
+    else:
+        rows.append(['G of reaction (kJ/mol)', 'MISSING'])
+    if gibbs['reactants'] and gibbs['tsopt']:
+        barrier = (gibbs['tsopt'] - gibbs['reactants']) * HARTREE_TO_KJ
+        k = 1.380649e-23 * 298.15 / 6.62607015e-34 * np.exp(-barrier * 1000 / (8.314462 * 298.15))
+        rows.append(['G of activation (kJ/mol)', '%.1f' % barrier])
+        rows.append(['Eyring rate constant at 298.15 K (1/s)', '%.3g' % k])
+    else:
+        rows.append(['G of activation (kJ/mol)', 'MISSING'])
+        rows.append(['Eyring rate constant at 298.15 K (1/s)', 'MISSING'])
+    return ['quantity', 'value'], rows, missing
+
+
 def classifier_lines(model):
     """The score tables printed by one classifier script, or None if there is no log."""
     path = os.path.join(ROOT, 'ml_classifier', model + '.out')
@@ -327,18 +453,28 @@ def manual(name, hint=''):
 QM_HINT = 'Submit the .sh job scripts in this folder with sbatch and wait for them to finish.'
 
 ASSIGNMENTS = {
+    'h2plus': ('H2+ and He2 3+ (notebook)', [
+        figure('h2plus/pes1.png', 'Potential energy surface of H2+ (bonding and antibonding orbitals).',
+               hint='Run the notebook h2plus/CHEM3102-h2plus.ipynb in Google Colab, download pes1.png and put it in the h2plus folder.'),
+        figure('h2plus/pes2.png', 'Potential energy surface of He2 3+.',
+               hint='Run the notebook in Google Colab, download pes2.png and put it in the h2plus folder.')]),
     'qm_counterpoise_gaussian': ('Counterpoise correction (Gaussian)',
         [table('final energies', lambda: energy_table('qm_counterpoise_gaussian'), QM_HINT)]),
     'qm_interaction': ('Interaction energies (Gaussian)',
         [table('final energies', lambda: energy_table('qm_interaction'), QM_HINT)]),
     'qm_interaction_orca': ('Interaction energies (ORCA)',
         [table('final energies', lambda: energy_table('qm_interaction_orca'), QM_HINT)]),
-    'qm_sn2': ('SN2 reaction path (ORCA)',
-        [table('final energies', lambda: energy_table('qm_sn2'), QM_HINT + ' (irc needs its own job script: see README)')]),
+    'qm_sn2': ('SN2 reaction path (ORCA)', [
+        figure('qm_sn2/scan.png', 'Relaxed scan of the C-F distance. Label the reactants, the approximate transition state and the products.',
+               make=('qm_sn2', ['plot_scan.py']), inputs=['qm_sn2/scan.relaxscanact.dat'],
+               hint='Run sbatch scan.sh, then python plot_scan.py in qm_sn2.'),
+        table('Gibbs energies and rate constant', sn2_table, QM_HINT + ' (tsopt needs tsinitial.xyz from the scan maximum)'),
+        figure('qm_sn2/ts.png', 'The transition state, made with VMD (CPK representation).',
+               hint='Make the image of the transition state in VMD and save it as qm_sn2/ts.png.')]),
     'qm_thermochem': ('Thermochemistry (ORCA)',
-        [table('final energies', lambda: energy_table('qm_thermochem'), QM_HINT)]),
+        [table('enthalpies of reaction (kJ/mol)', thermochem_table, QM_HINT + ' (the mp2 folder also needs the -ccsdt jobs)')]),
     'metal_carbonyls': ('Metal carbonyls (ORCA)',
-        [table('final energies', lambda: energy_table('metal_carbonyls'), QM_HINT)]),
+        [table('CO stretch, bond order, HOMO energy', carbonyl_table, QM_HINT)]),
     'qm_diels_alder': ('Diels-Alder reaction (PySCF)', [
         figure('qm_diels_alder/scan.png', 'Energy along the reaction coordinate (both forming C-C bonds equal).',
                make=('qm_diels_alder', ['plot_scan.py']), inputs=['qm_diels_alder/scan.csv', 'qm_diels_alder/thermo.json'],
@@ -574,10 +710,14 @@ def build(selected, strict):
 if __name__ == '__main__':
     args = sys.argv[1:]
     if '--list' in args:
-        print('\n'.join(ASSIGNMENTS))
+        print('\n'.join(list(ASSIGNMENTS) + ['assignment1  (h2plus qm_thermochem metal_carbonyls qm_sn2 qm_diels_alder)']))
         sys.exit(0)
     strict = '--strict' in args
-    chosen = [a for a in args if not a.startswith('--')] or list(ASSIGNMENTS)
+    GROUPS = {'assignment1': ['h2plus', 'qm_thermochem', 'metal_carbonyls', 'qm_sn2', 'qm_diels_alder']}
+    chosen = []
+    for a in [a for a in args if not a.startswith('--')]:
+        chosen.extend(GROUPS.get(a, [a]))
+    chosen = chosen or list(ASSIGNMENTS)
     for a in chosen:
         if a not in ASSIGNMENTS:
             sys.exit('Unknown assignment: ' + a + '  (try: python make_report.py --list)')

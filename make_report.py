@@ -246,11 +246,11 @@ def melting_table():
 
 def diels_alder_table():
     """Barrier and reaction energy of every method in the Diels-Alder single-point results."""
-    path = os.path.join(ROOT, 'qm_diels_alder', 'da_results.json')
+    path = os.path.join(ROOT, 'qm_diels_alder', 'single_points.json')
     if not exists(path):
         return None
     import json
-    sp = json.load(open(path)).get('sp', {})
+    sp = json.load(open(path))
     hartree_to_kj = 2625.4996
     rows = []
     for method, e in sp.items():
@@ -260,6 +260,29 @@ def diels_alder_table():
     if not rows:
         return None
     return ['method / basis', 'barrier (kJ/mol)', 'reaction energy (kJ/mol)'], rows, []
+
+
+def diels_alder_thermo_table():
+    """Barrier and reaction energy from the frequency calculations (steps 1 and 3), with the TS frequency."""
+    path = os.path.join(ROOT, 'qm_diels_alder', 'thermo.json')
+    if not exists(path):
+        return None
+    import json
+    th = json.load(open(path))
+    missing = ['transition state (step 3) not done yet' for name in ['TS'] if name not in th]
+    names = ('butadiene', 'ethene', 'cyclohexene')
+    if any(n not in th for n in names):
+        return None
+    hartree_to_kj = 2625.4996
+    rows = []
+    for label, get in (('electronic energy E', lambda s: s['E']), ('E + zero-point energy', lambda s: s['E'] + s['ZPE']),
+                       ('enthalpy H (298 K)', lambda s: s['H']), ('free energy G (298 K, 1 atm)', lambda s: s['G'])):
+        react = get(th['butadiene']) + get(th['ethene'])
+        barrier = '%.1f' % ((get(th['TS']) - react) * hartree_to_kj) if 'TS' in th else '-'
+        rows.append([label, barrier, '%.1f' % ((get(th['cyclohexene']) - react) * hartree_to_kj)])
+    if 'TS' in th:
+        rows.append(['imaginary frequency of TS (cm-1)', '%.1f' % th['TS']['freq'][0], ''])
+    return ['PBE0-D3(BJ)/def2-SVP', 'barrier (kJ/mol)', 'reaction (kJ/mol)'], rows, missing
 
 
 def classifier_lines(model):
@@ -318,10 +341,16 @@ ASSIGNMENTS = {
         [table('final energies', lambda: energy_table('metal_carbonyls'), QM_HINT)]),
     'qm_diels_alder': ('Diels-Alder reaction (PySCF)', [
         figure('qm_diels_alder/scan.png', 'Energy along the reaction coordinate (both forming C-C bonds equal).',
-               make=('qm_diels_alder', ['plot_scan.py']), inputs=['qm_diels_alder/da_results.json'],
-               hint='Run sbatch diels_alder.sh (after bash install_env.sh once); it writes da_results.json.'),
+               make=('qm_diels_alder', ['plot_scan.py']), inputs=['qm_diels_alder/scan.csv', 'qm_diels_alder/thermo.json'],
+               hint='Run steps 1 and 2 (sbatch 01_optimise.sh, sbatch 02_scan.sh), then python plot_scan.py.'),
+        figure('qm_diels_alder/ts.png', 'The transition state (forming bonds dashed, in Angstrom).',
+               make=('qm_diels_alder', ['draw_molecule.py', 'geometries/ts.xyz', 'ts.png', '--forming']),
+               inputs=['qm_diels_alder/geometries/ts.xyz'],
+               hint='Run step 3 with your highest scan point: sbatch 03_ts_optimise.sh scan/scan_rX.XX.xyz'),
+        table('thermochemistry (steps 1 and 3)', diels_alder_thermo_table,
+              'Needs thermo.json from steps 1 and 3.'),
         table('barrier and reaction energy by method', diels_alder_table,
-              'Needs da_results.json from diels_alder.py (see the figure above).')]),
+              'Needs single_points.json from step 5 (sbatch 05_single_points.sh).')]),
     'rdf_water_methane': ('Radial distribution functions: water and methane', [
         figure('rdf_water_methane/rdf_water_methane.png', 'g(r) of TIP4P water (red) and methane (blue).',
                make=('rdf_water_methane', ['plot.py']),

@@ -6,9 +6,15 @@ computed (and listed as a column) twice, which silently created a duplicate 'fr_
 the training data. Fixed here by listing it once.
 """
 
+# RDKit is a chemistry toolkit: it turns a molecule written as text (a SMILES
+# string such as 'CCO' for ethanol) into numbers a machine-learning model can use.
 from rdkit import Chem
 from rdkit.Chem import Descriptors
 
+# The names of the numbers ("descriptors") we compute for each molecule, e.g.
+# NumHDonors = how many hydrogen-bond donors, MolWt = molecular weight,
+# fr_* = how many times a given functional group appears. The order here must
+# match the order of the values returned by calculate_descriptors() below.
 FEATURE_NAMES = [
     'NHOHCount', 'NOCount', 'NumAliphaticCarbocycles', 'NumAliphaticHeterocycles',
     'NumAliphaticRings', 'NumAromaticCarbocycles', 'NumAromaticHeterocycles',
@@ -39,10 +45,11 @@ FEATURE_NAMES = [
 def calculate_descriptors(smiles):
     """Return the descriptor list (in FEATURE_NAMES order) for a SMILES string, or None if it
     could not be parsed."""
-    mol = Chem.MolFromSmiles(smiles)
-    if mol is None:
+    mol = Chem.MolFromSmiles(smiles)    # build the molecule from the text
+    if mol is None:                     # the text was not a valid molecule
         return None
 
+    # One RDKit call per descriptor, in the same order as FEATURE_NAMES
     return [
         Descriptors.NHOHCount(mol), Descriptors.NOCount(mol),
         Descriptors.NumAliphaticCarbocycles(mol), Descriptors.NumAliphaticHeterocycles(mol),

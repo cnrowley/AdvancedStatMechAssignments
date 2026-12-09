@@ -1,4 +1,4 @@
-! PBE def2-TZVP opt freq pal4
+! PBE def2-TZVP opt freq PAL8
 
 *xyz 2 1
 Ru                 0.00000000    0.00000000    0.00000000

@@ -1,17 +1,25 @@
+# plot.py
+# Plots the time series computed by analysis.py (RMSD, radius of gyration,
+# hydrogen bonds, surface area, beta content, native contacts). The thin line is
+# the raw data; the second line is a 100-frame running average.
+#
+# Usage:  python plot.py
+
 import numpy as np
 import matplotlib
 
-matplotlib.use('Agg')
+matplotlib.use('Agg')    # draw to a file without opening a window (works on the cluster)
 
 import matplotlib.pyplot as plt
 
+# mdtraj.txt is written by analysis.py: one row per frame, comma-separated columns
 folding=np.genfromtxt('mdtraj.txt', delimiter=',', skip_header=1)
 
 fig=plt.figure()
 
-fig.set_size_inches(3.25, 9)
+fig.set_size_inches(3.25, 9)        # tall, narrow figure: six panels stacked vertically
 
-ax1 = fig.add_subplot(611)    # The big subplot
+ax1 = fig.add_subplot(611)    # six panels in one column (6 rows, 1 column, panel number)
 ax2 = fig.add_subplot(612)
 ax3 = fig.add_subplot(613)
 ax4 = fig.add_subplot(614)
@@ -19,7 +27,7 @@ ax5 = fig.add_subplot(615)
 ax6 = fig.add_subplot(616)
 
 fig.subplots_adjust(bottom=0.10, top=0.95, left=0.2)
-# h, s, contacts, rmsd, beta, g
+# Pick out the columns of the data file: frame, h-bonds, SASA, contacts, RMSD, beta, Rg
 t=folding[:,0]*0.1 # convert to ns
 hbonds=folding[:,1]
 sasa=folding[:,2]
@@ -28,6 +36,7 @@ rmsd=folding[:,4]
 beta=folding[:,5]
 Rgyr=folding[:,6]
                  
+# 100 equal weights of 1/100: convolving with these gives a running average over 100 frames
 weights=np.repeat(1.0, 100)/100
 
 # plot the time series of the root-mean-square-displacement
@@ -75,7 +84,7 @@ plt.plot(t, contacts, '-', label='native contacts')
 plt.plot(t[50:-49], np.convolve(contacts, weights, mode='valid'))
 ax6.set(xlim=(0,500), xlabel='time (ns)', ylabel='native contacts')
 
-plt.show()
-plt.savefig('q9.pdf')
-plt.savefig('q9.png')
+# Write the figure to files (this script uses the file-only 'Agg' backend, so there is no window to show)
+plt.savefig('chignolin_folding_amber.pdf')
+plt.savefig('chignolin_folding_amber.png')
 

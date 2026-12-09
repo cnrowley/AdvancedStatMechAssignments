@@ -1,3 +1,25 @@
+// traj2diffusion.cpp
+//
+// Computes the mean-squared displacement (MSD) of a molecule from its trajectory,
+// which is used to get the diffusion coefficient D:  MSD(t) = 6 D t  in three dimensions.
+//
+// Input : a text trajectory with one line per saved frame: step, x, y, z
+//         (the x, y, z columns of the colvars output after removePBC.py).
+// Output: printed to the screen, one line per time lag: "lag MSD".
+//         The first line is a comment (starting with #) giving the number of frames.
+//         Redirect it to a file, e.g.  ./traj2diffusion -t prod_1.unwrap.colvars.traj > water.txt
+//
+// How the MSD is computed: for every lag j we average the squared distance
+// between the position at frame i and at frame i+j over all possible starting
+// frames i. Averaging over all starting frames gives a smoother curve than
+// using only the first frame as the reference.
+//
+// Options:  -t trajectory file   -d time between frames   -T temperature (K)
+//           -s stride (use every s-th frame)   -l box length (for -i)
+//           -i remove periodic-box jumps from the trajectory
+//
+// compilation: g++ traj2diffusion.cpp -o traj2diffusion -O2
+
 #include <stdio.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -35,6 +57,8 @@
 
 using namespace std;
 
+// Helper that matches a text against a pattern with * and ? wildcards
+// (not needed to understand the physics; you can skip this).
 int pattern_match(const char *str, const char *pattern) {
   enum State {
     Exact,      // exact match
@@ -254,6 +278,7 @@ void image(double **crd, int nframes, double L)
   delete[] pbc_images;
 }
 
+// Average slope of MSD against time (the commented-out lines in main use it to print D)
 double slope(double timestep, double *msd, int n)
 {
   int i;
@@ -269,6 +294,7 @@ double slope(double timestep, double *msd, int n)
 }
 
 
+// The program starts here
 int main(int argc, char **argv)
 {
     int i, j, k, n;
@@ -308,6 +334,7 @@ int main(int argc, char **argv)
     
     opterr = 0;
     
+    // Read the options typed on the command line (see the list at the top of the file)
     while ((c = getopt (argc, argv, "ime:T:t:p:s:d:l:")) != -1)
 	switch (c)
 	{
@@ -391,6 +418,7 @@ int main(int argc, char **argv)
 	    if( (i+j)>=nframes)
 	      break;
 	    
+	    // add the squared displacement between frame i and frame i+j (lag j)
 	    msd[j]+=calcmsd(crd[i], crd[i+j]);
 	    msd_counter[j]=msd_counter[j]+1;
 	  }

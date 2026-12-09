@@ -1,3 +1,11 @@
+# plot.py
+# Compares the four melting-point models. Each panel is a 2D histogram of the
+# true value (x) against the predicted value (y) for the test molecules; points
+# on the blue diagonal line are perfect predictions. Run the four model scripts
+# first (they write the predicted_melting_points_*.csv files).
+#
+# Usage:  python plot.py
+
 import pandas as pd
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -56,8 +64,8 @@ plt.ylabel('Predicted Melting Point (K)')
 # Adjust layout
 plt.tight_layout()
 
-# Save the plot as PNG file
-plt.savefig('ml_correlation.pdf')
+# Save the plots as PDF and PNG files
+plt.savefig('mp_correlation.pdf')
 plt.savefig('mp_correlation.png')
 
 # Show the plot

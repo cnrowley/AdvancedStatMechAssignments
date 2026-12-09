@@ -1,6 +1,17 @@
-// a C++ program to perform a Monte Carlo
+// A C++ program that runs a Metropolis Monte Carlo simulation of argon
+// (a Lennard-Jones fluid) in a cubic box with periodic boundaries.
+//
+// How it works, in words:
+//   1. Put the atoms on a regular (fcc) lattice.
+//   2. Repeat many times: pick a random atom, move it a small random distance,
+//      and compute how much the total energy changes (delta E).
+//      - If the energy goes down, keep the move.
+//      - If it goes up, keep it only with probability exp(-delta E / kT),
+//        otherwise put the atom back (this is the Metropolis rule).
+//   3. Every SKIP_STEPS steps save the energy and the positions.
+//
 // compilation: g++ mc.cpp -o mc.x -O2
-// execution: ./mc.x 
+// execution:   ./mc.x            (default settings) or e.g. ./mc.x -T 100 -M 500000
 // saves MC trajectory to file trajectory.xyz
 // saves MC energies time series to energy.dat
 
@@ -17,6 +28,8 @@
 
 using namespace std;
 
+// All the settings of the simulation in one place. Change the numbers here,
+// or override them on the command line (see parseArguments below).
 struct Config {
   int N = 512; // Number of particles
   double rho = 0.0210351; // Default number density in atoms / A3
@@ -24,15 +37,17 @@ struct Config {
   double epsilon = 0.997; // Lennard-Jones well depth in kJ
   double sigma = 3.4; // Lennard-Jones sigma in angstroms
   int MC_STEPS = 1000000; // Monte Carlo steps
-  int SKIP_STEPS=1000;
-  double step_size=0.3;
-  double box_length;
+  int SKIP_STEPS=1000;    // save the energy and positions every this many steps
+  double step_size=0.3;   // largest move of an atom along x, y or z, in angstroms
+  double box_length;      // edge of the cubic box (calculated from N and the density)
   int randseed=100269626; // replace this with your student number
 };
 
+// Read options typed after the program name, e.g.  ./mc.x -T 100 -N 256
+//   -N atoms  -r density  -T temperature  -e epsilon  -s sigma  -M steps  -k save interval
 void parseArguments(int argc, char* argv[], Config &config) {
   int opt;
-  while ((opt = getopt(argc, argv, "N:r:T:e:s:M:E:")) != -1) {
+  while ((opt = getopt(argc, argv, "N:r:T:e:s:M:k:")) != -1) {
     switch (opt) {
     case 'N': config.N = atoi(optarg); break;
     case 'r': config.rho = atof(optarg); break;
@@ -43,19 +58,22 @@ void parseArguments(int argc, char* argv[], Config &config) {
     case 'k': config.SKIP_STEPS = atoi(optarg); break;
       
     default:
-      cerr << "Usage: ./lj_simulation -N [particles] -r [density] -T [K] -e [kJ] -s [A] -M [steps] -E [eq_steps]\n";
+      cerr << "Usage: ./lj_simulation -N [particles] -r [density] -T [K] -e [kJ] -s [A] -M [steps] -k [save_interval]\n";
       exit(EXIT_FAILURE);
     }
   }
 }
 
 
+// Lennard-Jones energy of one pair of atoms: 4 eps [ (s/r)^12 - (s/r)^6 ].
+// r2 is the squared distance and s6 is sigma^6 (passed in so it is computed only once).
 double lennard_jones2(double r2, double epsilon, double s6)
 {
   double sr6 = s6/(r2*r2*r2);
   return 4 * epsilon * (sr6 * sr6 - sr6); // Energy in kJ
 }
 
+// Place the atoms on a face-centred cubic lattice so no two atoms start on top of each other
 void initialize_fcc(vector<vector<double>> &positions, double box_length )
 {
   int cells_per_side = 8; // 8x8x8 FCC lattice
@@ -81,6 +99,8 @@ void initialize_fcc(vector<vector<double>> &positions, double box_length )
     }
 }
 
+// Total energy of the whole system: add up the Lennard-Jones energy of every pair
+// that is closer than the cutoff (2.5 sigma; farther pairs are ignored).
 double total_energy(const vector<vector<double>>& positions, const Config& config) {
     double E = 0.0;
     double cutoff=2.5*config.sigma;
@@ -95,7 +115,7 @@ double total_energy(const vector<vector<double>>& positions, const Config& confi
             for (int d = 0; d < 3; ++d)
 	      {
                 double dx = positions[i][d] - positions[j][d];
-                dx -= config.box_length * round(dx / config.box_length); // Periodic boundary
+                dx -= config.box_length * round(dx / config.box_length); // Periodic boundary: use the nearest periodic image
                 r2 += dx * dx;
 	      }
 	    
@@ -106,6 +126,7 @@ double total_energy(const vector<vector<double>>& positions, const Config& confi
     return E;
 }
 
+// The Monte Carlo simulation itself
 void metropolis_mc(Config &config)
 {
     config.box_length = pow(config.N / config.rho, 1.0 / 3.0);
@@ -120,7 +141,7 @@ void metropolis_mc(Config &config)
     
     int rejected_moves = 0;
     int accepted_moves = 0, total_moves = 0;
-    double k_B = 0.008314; // kJ/(mol*K)
+    double k_B = 0.008314; // Boltzmann constant in kJ/(mol*K)
     double beta = 1.0 / (k_B * config.T);
 
     ofstream energy_file("energy.dat");
@@ -128,16 +149,20 @@ void metropolis_mc(Config &config)
     
     for (int step = 0; step < config.MC_STEPS; ++step)
       {
+        // pick a random atom and remember where it was
         int i = rng() % config.N;
         vector<double> old_pos = positions[i];
 
         double old_energy = total_energy(positions, config);
+        // try moving it a small random amount in x, y and z
         for (int d = 0; d < 3; ++d)
             positions[i][d] += move_dist(rng);
 	
         double new_energy = total_energy(positions, config);
         double delta_E = new_energy - old_energy;
 	  
+        // Metropolis rule: always accept a move that lowers the energy; accept one that
+        // raises it only with probability exp(-beta*delta_E)
         if (delta_E > 0 && exp(-beta * delta_E) < accept_dist(rng))
 	  {
 	    ++rejected_moves;
@@ -163,6 +188,7 @@ void metropolis_mc(Config &config)
     energy_file.close();
     xyz_file.close();
 
+    // Fraction of moves accepted. A very low value means the moves are too big: reduce step_size.
     double acceptance_ratio = static_cast<double>(accepted_moves) / total_moves;
     cout << "Accepted Moves: " << accepted_moves << endl;
     cout << "Rejected Moves: " << rejected_moves << endl;
@@ -170,6 +196,7 @@ void metropolis_mc(Config &config)
     cout << "Acceptance Ratio: " << acceptance_ratio << endl;
 }
 
+// The program starts here: read the settings, then run the simulation
 int main(int argc, char* argv[])
 {
     Config config;

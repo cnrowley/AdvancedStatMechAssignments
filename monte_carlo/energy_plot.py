@@ -1,5 +1,12 @@
+# energy_plot.py
+# Plots the energy of the Monte Carlo simulation against the step number.
+#
+# Usage:  python energy_plot.py      (reads energy.dat, writes energy_plot.png)
+
 import numpy as np
 import matplotlib.pyplot as plt
+# Figure style settings (font sizes, line widths, resolution) suitable for a publication.
+# You can leave these alone.
 plt.rcParams.update({
     "font.family": "DejaVu Sans",  # Use Helvetica or Arial
     "font.size": 10,         # Minimum 8, recommended 10 pt
@@ -23,7 +30,7 @@ plt.rcParams.update({
     "legend.frameon": False, # No legend box
 })
 
-# Read the data
+# Read the data: energy.dat has two columns, the step number and the energy
 filename = 'energy.dat'
 data = np.loadtxt(filename)
 
@@ -35,9 +42,10 @@ y = data[:, 1]
 plt.step(x, y)
 plt.xlabel('Step')
 plt.ylabel(r'$\mathcal{V}$ (kJ/mol)')
-plt.show()
-# Save the plot to disk
+# Save the plot to disk (before plt.show(), which can clear the figure)
 plt.savefig('energy_plot.png')
+plt.show()
+# Everything below only prints a friendly message on the screen; it does not affect the plot.
 # Message and decorations
 
 message = '\t  . ༓   ༓   ༓  The PNG file has been saved.  ༓   ༓   ༓  .   \n\t\t\t Check working directory.'

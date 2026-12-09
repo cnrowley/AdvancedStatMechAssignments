@@ -1,3 +1,6 @@
+# plot.scr: gnuplot script for the rotaxane PMFs.
+# Run with:  gnuplot plot.scr   (writes pmf.png)
+
 set encoding utf8 
 set terminal png
 set output "pmf.png"
@@ -11,6 +14,7 @@ set xrange [-10:10]
 
 set key center top
 
+# each curve: x = column 1 (z), y = column 2 (PMF)
 plot 'deprotonated/pmf_deprotonated.pmf' using 1:2 title 'deprotonated' with lines lt rgb "black" linewidth 2, \
      'protonated/pmf_protonated.pmf' using 1:2 title 'protonated' with lines lt rgb "blue" linewidth 2
 

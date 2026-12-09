@@ -1,3 +1,11 @@
+# analysis.py
+# Analyses the chignolin folding trajectory with MDTraj: for every frame it
+# computes the hydrogen bonds, surface area, fraction of native contacts, RMSD
+# to the NMR structure, beta-strand content and radius of gyration, and writes
+# them to mdtraj.txt (plot them with plot.R or plot.py).
+#
+# Usage:  python analysis.py       (or: sbatch analysis.sh)
+
 import numpy as np
 import mdtraj as md
 from itertools import combinations
@@ -52,22 +60,26 @@ def best_hummer_q(traj, native):
     q = np.mean(1.0 / (1 + np.exp(BETA_CONST * (r - LAMBDA_CONST * r0))), axis=1)
     return q
 
+# ---- Main program ----
+# Load the trajectory (coordinates) together with the topology (which atom is which)
 trajectory = md.load('mdcrd.netcdf', top='protein_hmr.prmtop')
-trajectory_nosolv=trajectory.remove_solvent()
-sasa = md.shrake_rupley(trajectory_nosolv)
-total_sasa = sasa.sum(axis=1)
+trajectory_nosolv=trajectory.remove_solvent()     # drop water and ions: we only analyse the peptide
+sasa = md.shrake_rupley(trajectory_nosolv)        # solvent-accessible surface area of each atom
+total_sasa = sasa.sum(axis=1)                    # add up the atoms: one number per frame
 
-# calculate radius 
+# calculate radius of gyration (how compact the peptide is)
 rg=md.compute_rg(trajectory_nosolv)
 
-# read experimental NMR structure
+# read the experimental NMR structure, used as the folded reference
 
 exptl=md.load('exptl.pdb')
 
+# heavy atoms = everything except hydrogen and water
 heavy_atoms = [atom.index for atom in trajectory_nosolv.topology.atoms if atom.element.symbol != 'H' and not atom.residue.is_water]
 
 print(heavy_atoms)
 
+# rotate/translate every frame to overlay the reference, so RMSD measures shape change only
 trajectory_nosolv.superpose(exptl, atom_indices=heavy_atoms)
 trajectory_nosolv.save_pdb("traj.pdb")
 
@@ -76,12 +88,13 @@ trajectory_nosolv.save_pdb("traj.pdb")
 heavy_rmds_to_exptl = md.rmsd(trajectory_nosolv, exptl, 0, atom_indices=heavy_atoms)
 
 # calculate DSSP secondary structures for trajectory
-ss=md.compute_dssp(trajectory_nosolv, simplified=True)
+ss=md.compute_dssp(trajectory_nosolv, simplified=True)   # per residue: H = helix, E = strand (beta), C = coil
 
 beta_percent=[]
 
 hbonds=[]
 
+# For each frame: count hydrogen bonds and the fraction of residues in beta strand
 for (i, s) in enumerate(ss):
     hbonds.append(md.baker_hubbard(trajectory_nosolv[i], periodic=False))
 
@@ -99,8 +112,10 @@ h_traj=[]
 for h in hbonds:
     h_traj.append(len(h))
 
+# fraction of native contacts (1 = fully folded, 0 = no native contacts)
 q = best_hummer_q(trajectory_nosolv, exptl)
 
+# Write one line per frame: frame, H-bonds, SASA, native contacts, RMSD, beta fraction, Rg
 fhout=open('mdtraj.txt', 'w')
 
 for i, (h, s, contacts, rmsd, beta, g) in enumerate(zip(h_traj, total_sasa, q, heavy_rmds_to_exptl, beta_percent, rg)):

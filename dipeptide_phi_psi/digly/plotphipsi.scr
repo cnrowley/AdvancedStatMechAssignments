@@ -1,4 +1,7 @@
-set terminal png
+# plotphipsi.scr: gnuplot script. Plots phi (column 2) against psi (column 3) from digly.colvars.traj.
+# Run with:  gnuplot plotphipsi.scr   (writes digly.png)
+
+set terminal png                 # draw to a PNG image file
 set output "digly.png"
 
 set xrange [-180:180]
@@ -10,6 +13,7 @@ set ylabel "Psi"
 set grid
 show grid
 
+# 'using 2:3' means x = column 2, y = column 3
 plot "digly.colvars.traj" using 2:3 with points
 
 quit

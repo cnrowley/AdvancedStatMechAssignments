@@ -1,6 +1,10 @@
+# plots.scr: gnuplot script. Makes four PNG plots from folding.dat:
+# radius of gyration, hydrogen bonds, surface area, and secondary structure.
+# Run with:  gnuplot plots.scr
+
 #"$i $rg $nhb $sa $ph"
 
-set terminal png
+set terminal png                 # draw to PNG image files
 set output "rgyr.png"
 
 #set xrange [0:180]
@@ -8,7 +12,7 @@ set output "rgyr.png"
 
 set xlabel "Time"
 
-set grid
+set grid                         # light grid lines
 show grid
 
 set ylabel "Radius of Gyration (/E {\305})"

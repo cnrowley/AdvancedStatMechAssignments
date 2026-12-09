@@ -1,3 +1,10 @@
+# HistGradientBoost.py
+# Trains gradient boosting (many small decision trees built one after another, each fixing the errors of the last)
+# to decide whether a molecule is a natural product (1) or not (0) from its
+# molecular features, then reports how well it does and saves the model.
+#
+# Usage:  python HistGradientBoost.py      (on the cluster: sbatch HistGradientBoost.sh)
+
 import os
 import pandas as pd
 import numpy as np
@@ -8,19 +15,22 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import classification_report, accuracy_score
 from sklearn.ensemble import HistGradientBoostingClassifier
 
-# Use SLURM environment variables to determine the number of CPUs
+# On the cluster, SLURM tells us how many CPU cores were requested; use them all.
 num_cpus = int(os.getenv('SLURM_CPUS_PER_TASK', default=1))  # Default to 1 if not running in SLURM
-random_seed = 0 # replace with your student number
+random_seed = 0   # replace with your student number (fixes the random split so results can be reproduced)
 
+# Read the two training files (natural = positive, not natural = negative), give
+# each molecule a label (1 or 0), shuffle them together, and split into a
+# training set (70%) and a temporary set (30%) that is later split again.
 def load_and_prepare_data(pos_file, neg_file):
     pos_df = pd.read_csv(pos_file, sep='\t')
     neg_df = pd.read_csv(neg_file, sep='\t')
     
-    pos_df = pos_df.dropna()
+    pos_df = pos_df.dropna()           # drop rows with missing values
     neg_df = neg_df.dropna()
 
-    pos_df['label'] = 1
-    neg_df['label'] = 0
+    pos_df['label'] = 1                # 1 = natural product
+    neg_df['label'] = 0                # 0 = not a natural product
 
     data = pd.concat([pos_df, neg_df], axis=0).sample(frac=1, random_state=random_seed).reset_index(drop=True)
     X = data.iloc[:, 1:-1]  # Skip SMILES and label columns
@@ -28,7 +38,10 @@ def load_and_prepare_data(pos_file, neg_file):
 
     return train_test_split(X, y, test_size=0.3, random_state=random_seed), X.columns
 
+# Scale the inputs, search for the best model settings, and score the model on
+# the training, validation and test sets.
 def train_and_evaluate(X_train, X_val, X_test, y_train, y_val, y_test, feature_names):
+    # Rescale each feature to mean 0 and spread 1; fitted on the training set only
     scaler = StandardScaler()
     X_train = scaler.fit_transform(X_train)
     X_val = scaler.transform(X_val)
@@ -56,6 +69,8 @@ def train_and_evaluate(X_train, X_val, X_test, y_train, y_val, y_test, feature_n
 
     return pd.DataFrame(results, columns=['Model', 'Dataset', 'Accuracy', 'Precision (Positive)', 'Recall (Positive)', 'F1-Score (Positive)', 'Training Time (s)']), scaler, model
 
+# The two classes may have different sizes. Give each molecule a weight so that
+# both classes count equally during training (the rarer class gets larger weights).
 def calculate_sample_weights(y):
     class_counts = np.bincount(y)
     total_samples = len(y)
@@ -63,6 +78,7 @@ def calculate_sample_weights(y):
     sample_weights = np.array([class_weights[label] for label in y])
     return sample_weights
 
+# Score the finished model on a second, independent test file
 def evaluate_secondary_test(model, scaler, test_file, feature_names):
     test_df = pd.read_csv(test_file, sep='\t')
     X_test = test_df[feature_names]  # Ensure alignment by selecting the same columns
@@ -75,16 +91,21 @@ def evaluate_secondary_test(model, scaler, test_file, feature_names):
 
     return pd.DataFrame(results, columns=['Model', 'Dataset', 'Accuracy', 'Precision (Positive)', 'Recall (Positive)', 'F1-Score (Positive)'])
 
+# The main program starts here (only runs when the file is run directly)
 if __name__ == '__main__':
+    # input files
     pos_file = 'positive_training.csv'
     neg_file = 'negative_training.csv'
     secondary_test_file = 'testset.csv'
 
     (X_train, X_temp, y_train, y_temp), feature_names = load_and_prepare_data(pos_file, neg_file)
+    # split the temporary 30% evenly into a validation set (15%) and a test set (15%)
     X_val, X_test, y_val, y_test = train_test_split(X_temp, y_temp, test_size=0.5, random_state=random_seed)
 
     results, scaler, model = train_and_evaluate(X_train, X_val, X_test, y_train, y_val, y_test, feature_names)
 
+    # Accuracy = fraction correct; precision = how many predicted natural really are;
+    # recall = how many real natural products were found; F1 combines the two
     print("Classifier Performance on Training, Validation, and Test Sets")
     print(results.to_string(index=False, float_format='%.2f'))
 
@@ -93,6 +114,7 @@ if __name__ == '__main__':
     print("\nClassifier Performance on Secondary Test Set")
     print(secondary_results.to_string(index=False, float_format='%.2f'))
 
+    # Save the model so predict.py can use it later without retraining
     model_path = 'histgradientboost_model.joblib'
     joblib.dump({
         'model': model.best_estimator_,

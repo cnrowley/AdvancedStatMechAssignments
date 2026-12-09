@@ -1,4 +1,8 @@
-set terminal png size 1024,1024
+# plot.scr: gnuplot script. Draws the x-y path of O2 in water for the five production runs
+# (unwrapped coordinates from removePBC.py), one coloured line per run.
+# Run with:  gnuplot plot.scr
+
+set terminal png size 1024,1024   # square image, 1024 x 1024 pixels
 set output "traj_water.png"
 
 set xrange [-20:20]
@@ -11,6 +15,7 @@ set grid
 show grid
 set key off
 set style line 1 lw 2
+# 'using 2:3' means x = column 2, y = column 3
 plot "prod_1.unwrap.colvars.traj"  using 2:3 with lines lw 2, \
      "prod_2.unwrap.colvars.traj"  using 2:3 with lines lw 2, \
      "prod_3.unwrap.colvars.traj"  using 2:3 with lines lw 2, \

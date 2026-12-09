@@ -1,5 +1,11 @@
+# colvar.tcl: records the x, y and z position of the O2 molecule (atoms 1 and 2).
+# Colvars is the NAMD collective variables module: it measures a quantity of interest (here a distance or angle) every few steps and can write it to a file.
+# The positions are written to the .colvars.traj file every 50 steps. They are later used for the
+# mean-squared displacement and the diffusion coefficient.
+
 colvarsTrajFrequency 50
 
+# x position of O2 (distance from the origin along the x axis)
 colvar {
     name soluteX
     distanceZ {
@@ -15,6 +21,7 @@ colvar {
     }
 }
 
+# y position
 colvar {
     name soluteY
     distanceZ {
@@ -31,6 +38,7 @@ colvar {
 }
 
 
+# z position
 colvar {
     name soluteZ
     distanceZ {

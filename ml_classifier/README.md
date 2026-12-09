@@ -11,6 +11,13 @@ Machine learning classification: is a molecule a **natural product** (label 1) o
 | `descriptors.py` | computes the same features from a SMILES string (RDKit) |
 | `predict.py` | uses a saved model to classify a new molecule |
 
+## Python environment (once)
+The job scripts use a private Python environment, `~/simenv`, that has scikit-learn. Create it once on the **login node** (it needs internet, so it cannot be done inside a job):
+```bash
+bash ../install_python_env.sh
+```
+If a job fails with `numpy.dtype size changed` or an import error from `.local`, you have an old `pip install --user` of scikit-learn that clashes with the cluster. Remove it with `pip uninstall scikit-learn` (or delete `~/.local/lib/python3.11/site-packages/sklearn*`); the job scripts also ignore `~/.local` by setting `PYTHONNOUSERSITE=1`.
+
 ## How to run
 Unzip the data once. The scripts expect `positive_training.csv`, `negative_training.csv` and `testset.csv`:
 ```bash

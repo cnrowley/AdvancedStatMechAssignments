@@ -11,6 +11,7 @@
 | 4 | `python writewham.py` | converts each window's output into a file `z/z_<i>` |
 | 5 | `python printwham.py` | writes `wham.inp` (data file, window centre, force constant for each window) |
 | 6 | `sbatch wham.sh` | runs the included `wham` program to combine the windows into the free energy profile |
+| 7 | `python plot_pmf.py` | plots `wham.out` as the free energy profile (`pmf.png`) |
 
 Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 

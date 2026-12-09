@@ -10,14 +10,14 @@ A 500 ns **Amber** simulation of the 10-residue mini-protein **chignolin (CLN025
 | `folding.sh` | Slurm job script (`pmemd.cuda`, needs a GPU) |
 | `exptl.pdb`, `2rvd.pdb` | the experimental NMR structure (PDB 2RVD), the folded reference |
 | `analysis.py`, `analysis.sh` | MDTraj analysis, writes `mdtraj.txt` |
-| `install.sh` | run once on the login node: creates the Python environment `~/md_env` with MDTraj and MDAnalysis |
+| `install.sh` | run once on the login node: sets up the Python environment `~/simenv` (MDTraj, MDAnalysis, scikit-learn) by running `../install_python_env.sh` |
 | `traj.in`, `pout`, `analysis.tcl` | alternative analysis with cpptraj and VMD |
 | `plot.py` | plots the analysis |
 
 ## How to run
 Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
-bash install.sh                 # once, on the login node: sets up ~/md_env (needs internet, so not in a job)
+bash install.sh                 # once, on the login node: sets up ~/simenv (needs internet, so not in a job)
 sbatch folding.sh
 sbatch analysis.sh              # after folding finishes; runs analysis.py in that environment
 python plot.py                  # writes chignolin_folding_amber.png and .pdf

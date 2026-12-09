@@ -23,7 +23,8 @@ module load StdEnv/2023 python/3.11 scipy-stack/2023b
 
 # Switch on the environment made by install.sh (run "bash install.sh" once first).
 # Compute nodes have no internet access, so nothing is installed here.
-source ~/md_env/bin/activate
+export PYTHONNOUSERSITE=1
+source ~/simenv/bin/activate
 
 # Run the analysis; it writes mdtraj.txt
 python analysis.py

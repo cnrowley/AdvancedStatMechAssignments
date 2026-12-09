@@ -9,7 +9,6 @@
 import pandas as pd
 import matplotlib as mpl
 import matplotlib.pyplot as plt
-import seaborn as sns
 
 # Read the CSV files
 lr_data = pd.read_csv('predicted_melting_points_lr.csv')

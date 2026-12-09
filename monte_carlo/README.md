@@ -19,7 +19,7 @@ sbatch mc.sh                      # edit the --account line first
 ```
 Options can override the defaults: `-N` atoms, `-r` density, `-T` temperature, `-e` epsilon, `-s` sigma, `-M` steps, `-k` save interval (for example `./mc.x -T 100 -M 500000`). The run writes `energy.dat` and `trajectory.xyz`.
 
-Analysis (`rdf.py` needs MDAnalysis: run `bash ../chignolin_folding_amber/install.sh` once, then `source ~/md_env/bin/activate` after loading `StdEnv/2023 python/3.11 scipy-stack/2023b`):
+Analysis (`rdf.py` needs MDAnalysis: run `bash ../install_python_env.sh` once, then `source ~/simenv/bin/activate` after loading `StdEnv/2023 python/3.11 scipy-stack/2023b`):
 ```bash
 python energy_plot.py                         # writes energy_plot.png
 python rdf.py trajectory.xyz 20.0 100 rdf.png   # xyz file, box length (A), frames to skip, output

@@ -16,15 +16,9 @@
 #SBATCH --time=30:00
 #SBATCH --job-name=folding_analysis
 
-# Clear any loaded software, then load what this job needs
-module purge
-
-module load StdEnv/2023 python/3.11 scipy-stack/2023b
-
-# Switch on the environment made by install.sh (run "bash install.sh" once first).
-# Compute nodes have no internet access, so nothing is installed here.
-export PYTHONNOUSERSITE=1
-source ~/simenv/bin/activate
+# Load the software and make a temporary Python environment with what this job needs
+# (see job_env.sh; nothing has to be installed beforehand)
+source ../job_env.sh mdtraj
 
 # Run the analysis; it writes mdtraj.txt
 python analysis.py

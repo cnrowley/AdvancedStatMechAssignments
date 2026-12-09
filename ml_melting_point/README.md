@@ -14,12 +14,8 @@ Machine learning **regression**: predict the **melting point (K)** of an organic
 | `plot.py` | true against predicted melting point for all four models |
 | `predict.py` | uses a saved model to predict a new molecule |
 
-## Python environment (once)
-The job scripts use a private Python environment, `~/simenv`, that has scikit-learn. Create it once on the **login node** (it needs internet, so it cannot be done inside a job):
-```bash
-bash ../install_python_env.sh
-```
-If a job fails with `numpy.dtype size changed` or an import error from `.local`, you have an old `pip install --user` of scikit-learn that clashes with the cluster. Remove it with `pip uninstall scikit-learn` (or delete `~/.local/lib/python3.11/site-packages/sklearn*`); the job scripts also ignore `~/.local` by setting `PYTHONNOUSERSITE=1`.
+## Python packages
+Nothing to install. Each job script builds a small temporary Python environment with scikit-learn (see `../job_env.sh`) when it starts, which takes under a minute, and discards it at the end. Do not use `pip install --user`: packages in `~/.local` can clash with the cluster's numpy and give errors such as `numpy.dtype size changed`. If you already did, remove them with `pip uninstall scikit-learn`; the job scripts ignore `~/.local` anyway.
 
 ## How to run
 Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.

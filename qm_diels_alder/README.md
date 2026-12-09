@@ -11,7 +11,6 @@ The calculation is split into **five steps**. Each step is a Python script with 
 ## Files
 | file | purpose |
 |---|---|
-| `install_env.sh` | run once on the login node: creates the Python environment `~/pyscfenv` |
 | `load_env.sh` | loaded by every job script (modules and environment) |
 | `common.py` | helper functions used by all the steps (read it once; you do not run it) |
 | `01_optimise.py` `.sh` | optimise butadiene, ethene and cyclohexene; frequencies and thermochemistry |
@@ -27,8 +26,6 @@ The calculation is split into **five steps**. Each step is a Python script with 
 Edit the `--account` line in each `.sh` file to your own allocation. The times and memory in them are estimates: raise `--time` or `--mem` if a job is stopped.
 
 ```bash
-bash install_env.sh                          # once, on the login node (needs internet)
-
 sbatch 01_optimise.sh                        # step 1: about 10 minutes
 sbatch 02_scan.sh                            # step 2: about an hour. Output: scan/ and scan.csv
 squeue -u $USER                              # is it still running? Progress is in the .log files
@@ -76,4 +73,4 @@ Alternatively you can make the images on the cluster, where `python draw_molecul
 ## Notes
 - Geometries and frequencies use PBE0-D3(BJ)/def2-SVP with density fitting, which makes the calculation fast. The CCSD(T) energies leave the carbon 1s orbitals out of the correlation treatment (frozen core).
 - To repeat or add single points, edit the `JOBS` list in `05_single_points.py`. Entries already saved in `single_points.json` are skipped; name an entry on the command line to recompute it, for example `python 05_single_points.py mp2/def2-tzvp`.
-- `install_env.sh` takes the packages from the Alliance's prebuilt packages. If pip reports that one cannot be found, tell your instructor rather than installing with `pip install --user`.
+- Nothing needs installing: every job builds a temporary environment with PySCF from the Alliance's prebuilt packages (`load_env.sh`, `../job_env.sh`). If a job log says it could not install a package, tell your instructor rather than using `pip install --user`.

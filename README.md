@@ -69,15 +69,9 @@ Windows users can use the same command in PowerShell, or a program such as WinSC
 | `ml_classifier` | | accuracy, precision, recall, F1 for each model |
 | `qm_*`, `metal_carbonyls` | | final energies from every output file |
 
-## Python environment on the cluster
+## Python packages on the cluster
 
-Create the shared Python environment **once**, on the login node (it needs internet access):
-
-```bash
-bash install_python_env.sh
-```
-
-It makes `~/simenv` with scikit-learn, MDTraj and MDAnalysis from the Alliance's prebuilt packages. The Python job scripts load it themselves. Do not use `pip install --user`: packages in `~/.local` can clash with the cluster's numpy and give errors such as `numpy.dtype size changed`.
+Nothing to install. Each job script that needs extra Python packages (scikit-learn, MDTraj, PySCF) starts with `source ../job_env.sh <packages>`, which loads the cluster modules and builds a small temporary environment from the Alliance's prebuilt packages inside the job (no internet needed, nothing left in your home directory). Do not use `pip install --user`: packages in `~/.local` can clash with the cluster's numpy and give errors such as `numpy.dtype size changed`.
 
 ## Running jobs on the cluster
 

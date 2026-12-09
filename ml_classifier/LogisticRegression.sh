@@ -17,14 +17,9 @@
 #SBATCH --nodes=1
 #SBATCH --time=24:00:00
 
-# Clear any loaded software, then load what this job needs
-module purge
-module load StdEnv/2023 python/3.11 scipy-stack/2023b gcc/12.3 rdkit/2023.09.3
-
-# Use the environment made by "bash install_python_env.sh" (run once on the login
-# node), and ignore any packages in ~/.local, which can clash with the cluster's numpy.
-export PYTHONNOUSERSITE=1
-source ~/simenv/bin/activate
+# Load the software and make a temporary Python environment with what this job needs
+# (see job_env.sh; nothing has to be installed beforehand)
+source ../job_env.sh scikit-learn joblib
 
 # Run a Python script; the text after > is saved to a file instead of printed
 python LogisticRegression.py > LogisticRegression.out

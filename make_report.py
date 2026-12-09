@@ -407,7 +407,7 @@ ASSIGNMENTS = {
                'RMSD, radius of gyration, hydrogen bonds, SASA, beta content and native contacts against time.',
                make=('chignolin_folding_amber', ['plot.py']),
                inputs=['chignolin_folding_amber/mdtraj.txt'],
-               hint='Run sbatch folding.sh, then sbatch analysis.sh (after "bash install.sh" once).')]),
+               hint='Run sbatch folding.sh, then sbatch analysis.sh.')]),
     'monte_carlo': ('Monte Carlo simulation', [
         figure('monte_carlo/energy_plot.png', 'Energy against step number.',
                make=('monte_carlo', ['energy_plot.py']), inputs=['monte_carlo/energy.dat'],

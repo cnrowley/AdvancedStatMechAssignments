@@ -1,4 +1,5 @@
-report.pdf
+assignment*_report.pdf
+__pycache__/
 
 # Files the calculations generate (students make these; they do not belong in the repository)
 *.out

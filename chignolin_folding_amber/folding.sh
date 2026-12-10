@@ -1,7 +1,7 @@
 #!/bin/bash
 # Slurm job script. Submit it from this folder with:   sbatch folding.sh
 # Lines starting with #SBATCH are read by the scheduler, not by the program. They ask for:
-#   --account       the allocation to charge (replace with your own)
+#   --account       the allocation to charge (already set to the course allocation)
 #   --gres=gpu:1    one GPU (pmemd.cuda uses a single GPU and one CPU core)
 #   --mem           memory
 #   --time          maximum run time (hours:minutes:seconds); the job is stopped after this

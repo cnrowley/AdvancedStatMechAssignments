@@ -12,7 +12,7 @@ Gaussian 16 calculations that show the **basis set superposition error (BSSE)** 
 `counterpoise=2` tells Gaussian that the system has two fragments and asks it to compute each fragment in the basis set of the whole dimer.
 
 ## How to run
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
 sbatch ethyne-monomer.sh
 sbatch ethyne-dimer.sh

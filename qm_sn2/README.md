@@ -12,7 +12,7 @@ The SN2 reaction of fluoride with chloromethane, studied with **ORCA 6.0.1** at 
 | 5 | `irc.inp` | follow the reaction path from the transition state |
 
 ## How to run
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
 sbatch reactants.sh
 sbatch products.sh

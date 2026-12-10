@@ -15,7 +15,7 @@ NAMD simulation of the folding of a **beta-hairpin peptide** from an unfolded st
 | `plot.py` | plots `folding.dat` into `rgyr.png`, `hbonds.png`, `sasa.png`, `ss.png` |
 
 ## How to run
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
 sbatch fold.sh
 vmd -dispdev text -e analysis.tcl      # after the run finishes

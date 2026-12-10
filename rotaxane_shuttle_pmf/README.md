@@ -12,7 +12,7 @@ NAMD simulations that compute the **potential of mean force (PMF)** for a macroc
 The reaction coordinate zPos is the position of the ring relative to a reference point on the axle, from -10 to 10 Angstrom.
 
 ## How to run
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
 cd protonated   && sbatch protonated.sh   && cd ..
 cd deprotonated && sbatch deprotonated.sh && cd ..

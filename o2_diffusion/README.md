@@ -16,7 +16,7 @@ NAMD simulations of **O2 dissolved in water and in pentane**, used to compute th
 | `msd_plot.py` | plots MSD of both solvents, fits a line through the origin and prints D |
 
 ## How to run
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
 cd o2-water   && sbatch o2-water_short.sh   && cd ..
 cd o2-pentane && sbatch o2-pentane_short.sh  && cd ..

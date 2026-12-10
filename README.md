@@ -23,7 +23,7 @@ Only numpy and matplotlib are needed; they come with the `scipy-stack` module. L
 
 ```bash
 cd ~/AdvancedStatMechAssignments          # or wherever you copied it
-sbatch make_report.sh                     # edit the --account line first: use your own allocation
+sbatch make_report.sh                     # uses the course allocation, rrg-crowley-ac
 ```
 
 It takes under a minute. Check that it finished and look at what was skipped:

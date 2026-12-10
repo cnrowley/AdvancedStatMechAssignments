@@ -11,7 +11,7 @@ Thermochemistry of small molecules with four levels of theory in **ORCA 6.0.1**,
 | `pbe0/` | PBE0/cc-pVTZ, optimisation and frequencies | same molecules |
 
 ## How to run
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
 cd hf   && sbatch hf.sh   && cd ..
 cd mp2  && sbatch mp2-ccsd.sh && cd ..

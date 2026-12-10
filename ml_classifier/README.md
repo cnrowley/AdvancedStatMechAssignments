@@ -19,7 +19,7 @@ Unzip the data once. The scripts expect `positive_training.csv`, `negative_train
 ```bash
 gunzip -k positive_training.csv.gz negative_training.csv.gz testset.csv.gz
 ```
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
 sbatch LogisticRegression.sh
 sbatch RandomForest.sh

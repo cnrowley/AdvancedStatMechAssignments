@@ -18,7 +18,7 @@ Machine learning **regression**: predict the **melting point (K)** of an organic
 Nothing to install. Each job script builds a small temporary Python environment with scikit-learn (see `../job_env.sh`) when it starts, which takes under a minute, and discards it at the end. Do not use `pip install --user`: packages in `~/.local` can clash with the cluster's numpy and give errors such as `numpy.dtype size changed`. If you already did, remove them with `pip uninstall scikit-learn`; the job scripts ignore `~/.local` anyway.
 
 ## How to run
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
 sbatch lr.sh
 sbatch rf.sh

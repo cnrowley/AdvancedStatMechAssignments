@@ -14,7 +14,7 @@ A 500 ns **Amber** simulation of the 10-residue mini-protein **chignolin (CLN025
 | `plot.py` | plots the analysis |
 
 ## How to run
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
 sbatch folding.sh
 sbatch analysis.sh              # after folding finishes; runs analysis.py in that environment

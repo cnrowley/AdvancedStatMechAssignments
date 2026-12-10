@@ -6,7 +6,7 @@ The same kind of interaction-energy calculations as `qm_interaction`, but with *
 `ar.inp`, `co2.inp`, `co2_monomer.inp`, `h2o_dimer.inp`, `h2o_monomer.inp`, `nacl.inp` are ORCA inputs (MP2 with aug-cc-pVTZ, geometry optimisation). `qm_interaction.sh` runs all six one after another.
 
 ## How to run
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
 sbatch qm_interaction.sh
 ```

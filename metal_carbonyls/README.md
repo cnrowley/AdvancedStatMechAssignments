@@ -6,7 +6,7 @@
 `co.inp` and `ti-co6.inp`, `v-co6.inp`, `cr-co6.inp`, `mn-co6.inp`, `fe-co6.inp`, `ru-co6.inp`, `os-co6.inp` are the inputs. `metal_carbonyls.sh` runs them all in turn. `extra_homo_energy.py` prints the HOMO energy from each output.
 
 ## How to run
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
 sbatch metal_carbonyls.sh
 python extra_homo_energy.py       # after all jobs finish

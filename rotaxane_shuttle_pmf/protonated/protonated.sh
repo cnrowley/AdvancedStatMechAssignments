@@ -1,7 +1,7 @@
 #!/bin/bash
 # Slurm job script. Submit it from this folder with:   sbatch protonated.sh
 # Lines starting with #SBATCH are read by the scheduler, not by the program. They ask for:
-#   --account       the allocation to charge (replace with your own)
+#   --account       the allocation to charge (already set to the course allocation)
 #   --ntasks / --nodes   how many CPU cores / nodes
 #   --mem-per-cpu   memory per core
 #   --time          maximum run time (hours:minutes:seconds); the job is stopped after this

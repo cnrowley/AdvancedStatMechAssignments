@@ -15,7 +15,7 @@ NAMD molecular dynamics of **liquid TIP4P water** and of **liquid methane**, the
 The simulations use a 20 Angstrom cubic periodic box, PME electrostatics, 12 Angstrom cutoff, 2 fs time step with rigid bonds, and 1,000,000 steps.
 
 ## How to run
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
 cd tip4p   && sbatch tip4p.sh     && cd ..
 cd methane && sbatch methane.sh   && cd ..

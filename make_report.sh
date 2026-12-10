@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --account=def-crowley-ab
+#SBATCH --account=rrg-crowley-ac
 #SBATCH --job-name=make_report
 #SBATCH --output=make_report.log
 #SBATCH --ntasks=1

@@ -13,7 +13,7 @@
 | 6 | `sbatch wham.sh` | runs the included `wham` program to combine the windows into the free energy profile |
 | 7 | `python plot_pmf.py` | plots `wham.out` as the free energy profile (`pmf.png`) |
 
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 
 ## What to look at
 - Plot the histogram of z for every window. Neighbouring windows must overlap, otherwise WHAM is unreliable.

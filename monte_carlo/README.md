@@ -15,7 +15,7 @@ Defaults: 512 atoms, density 0.0210351 atoms/A^3, T = 87.3 K, epsilon = 0.997 kJ
 ## How to run
 ```bash
 g++ mc.cpp -o mc.x -O2           # compile once
-sbatch mc.sh                      # edit the --account line first
+sbatch mc.sh                      # submit the job
 ```
 Options can override the defaults: `-N` atoms, `-r` density, `-T` temperature, `-e` epsilon, `-s` sigma, `-M` steps, `-k` save interval (for example `./mc.x -T 100 -M 500000`). The run writes `energy.dat` and `trajectory.xyz`.
 

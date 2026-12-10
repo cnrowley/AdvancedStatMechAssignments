@@ -12,7 +12,7 @@ NAMD simulations of three dipeptides in solution (**alanine**, **glycine**, **pr
 Each run is 5,000,000 steps with a 2 fs time step (10 ns). `colvar.tcl` defines phi and psi from four atom numbers each and saves them every 100 steps into `<name>.colvars.traj`.
 
 ## How to run
-Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
+The `--account` line in each `.sh` file is already set to the course allocation (`rrg-crowley-ac`). The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
 cd diala && sbatch diala.sh && cd ..
 cd digly && sbatch digly.sh && cd ..

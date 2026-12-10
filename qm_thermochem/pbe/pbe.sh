@@ -30,3 +30,6 @@ $EBROOTORCA/orca h2o.inp > h2o.out
 $EBROOTORCA/orca h2.inp > h2.out
 $EBROOTORCA/orca o2.inp > o2.out
 $EBROOTORCA/orca n2.inp > n2.out
+$EBROOTORCA/orca co.inp > co.out
+$EBROOTORCA/orca c2h4.inp > c2h4.out
+$EBROOTORCA/orca c2h6.inp > c2h6.out

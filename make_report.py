@@ -245,47 +245,6 @@ def melting_table():
     return ['model', 'MAE (K)', 'MSE (K^2)', 'R^2'], rows, missing
 
 
-def diels_alder_table():
-    """Barrier and reaction energy of every method in the Diels-Alder single-point results."""
-    path = os.path.join(ROOT, 'qm_diels_alder', 'single_points.json')
-    if not exists(path):
-        return None
-    import json
-    sp = json.load(open(path))
-    hartree_to_kj = 2625.4996
-    rows = []
-    for method, e in sp.items():
-        barrier = (e['TS'] - e['butadiene'] - e['ethene']) * hartree_to_kj
-        reaction = (e['cyclohexene'] - e['butadiene'] - e['ethene']) * hartree_to_kj
-        rows.append([method, '%.1f' % barrier, '%.1f' % reaction])
-    if not rows:
-        return None
-    return ['method / basis', 'barrier (kJ/mol)', 'reaction energy (kJ/mol)'], rows, []
-
-
-def diels_alder_thermo_table():
-    """Barrier and reaction energy from the frequency calculations (steps 1 and 3), with the TS frequency."""
-    path = os.path.join(ROOT, 'qm_diels_alder', 'thermo.json')
-    if not exists(path):
-        return None
-    import json
-    th = json.load(open(path))
-    missing = ['transition state (step 3) not done yet' for name in ['TS'] if name not in th]
-    names = ('butadiene', 'ethene', 'cyclohexene')
-    if any(n not in th for n in names):
-        return None
-    hartree_to_kj = 2625.4996
-    rows = []
-    for label, get in (('electronic energy E', lambda s: s['E']), ('E + zero-point energy', lambda s: s['E'] + s['ZPE']),
-                       ('enthalpy H (298 K)', lambda s: s['H']), ('free energy G (298 K, 1 atm)', lambda s: s['G'])):
-        react = get(th['butadiene']) + get(th['ethene'])
-        barrier = '%.1f' % ((get(th['TS']) - react) * hartree_to_kj) if 'TS' in th else '-'
-        rows.append([label, barrier, '%.1f' % ((get(th['cyclohexene']) - react) * hartree_to_kj)])
-    if 'TS' in th:
-        rows.append(['imaginary frequency of TS (cm-1)', '%.1f' % th['TS']['freq'][0], ''])
-    return ['PBE0-D3(BJ)/def2-SVP', 'barrier (kJ/mol)', 'reaction (kJ/mol)'], rows, missing
-
-
 HARTREE_TO_KJ = 2625.4996
 
 
@@ -295,11 +254,13 @@ def read_output(path):
 
 
 def thermochem_table():
-    """Enthalpy of reaction (kJ/mol) of three reactions with five methods (qm_thermochem)."""
+    """Enthalpy of reaction (kJ/mol) of five reactions with five methods (qm_thermochem)."""
     base = os.path.join(ROOT, 'qm_thermochem')
     reactions = [({'n2': 1, 'h2': 3}, {'nh3': 2}),                 # (1) N2 + 3 H2 -> 2 NH3
                  ({'ch4': 1, 'o2': 2}, {'co2': 1, 'h2o': 2}),      # (2) CH4 + 2 O2 -> CO2 + 2 H2O
-                 ({'o2': 1, 'h2': 2}, {'h2o': 2})]                 # (3) O2 + 2 H2 -> 2 H2O
+                 ({'o2': 1, 'h2': 2}, {'h2o': 2}),                 # (3) O2 + 2 H2 -> 2 H2O
+                 ({'co': 1, 'h2o': 1}, {'co2': 1, 'h2': 1}),       # (4) CO + H2O -> CO2 + H2
+                 ({'c2h4': 1, 'h2': 1}, {'c2h6': 1})]              # (5) C2H4 + H2 -> C2H6
     molecules = sorted({m for r in reactions for side in r for m in side})
     missing, enthalpy = [], {}
     for method in ('hf', 'pbe', 'pbe0', 'mp2'):
@@ -331,8 +292,9 @@ def thermochem_table():
             except TypeError:                       # a needed enthalpy is missing
                 row.append('MISSING')
         rows.append(row)
-    rows.append(['exptl (look up)', '', '', ''])
-    return ['model', '(1) N2 + 3 H2\n-> 2 NH3', '(2) CH4 + 2 O2\n-> CO2 + 2 H2O', '(3) O2 + 2 H2\n-> 2 H2O'], rows, sorted(set(missing))
+    rows.append(['exptl (look up)'] + [''] * len(reactions))
+    return ['model', '(1) N2 + 3 H2\n-> 2 NH3', '(2) CH4 + 2 O2\n-> CO2 + 2 H2O', '(3) O2 + 2 H2\n-> 2 H2O',
+            '(4) CO + H2O\n-> CO2 + H2', '(5) C2H4 + H2\n-> C2H6'], rows, sorted(set(missing))
 
 
 def carbonyl_table():
@@ -411,6 +373,44 @@ def sn2_table():
     return ['quantity', 'value'], rows, missing
 
 
+def diels_alder_table():
+    """Barrier and reaction energy of the Diels-Alder reaction from the four ORCA outputs, and the TS frequency."""
+    base = os.path.join(ROOT, 'qm_diels_alder')
+    species, missing = {}, []
+    for name in ('butadiene', 'ethene', 'tsopt', 'cyclohexene'):
+        text = read_output(os.path.join(base, name + '.out'))
+        vals = None
+        if text:
+            vals = dict(E=last_number(text, r'FINAL SINGLE POINT ENERGY'),
+                        ZPE=last_number(text, r'Non-thermal \(ZPE\) correction'),
+                        H=last_number(text, r'Total Enthalpy\s+\.\.\.'),
+                        G=last_number(text, r'Final Gibbs free energy\s+\.\.\.'))
+            if None in vals.values():
+                missing.append(name + '.out: energies or thermochemistry not found (job not finished?)')
+                vals = None
+            elif name == 'tsopt':
+                block = text.rsplit('VIBRATIONAL FREQUENCIES', 1)[-1]
+                vals['imag'] = [float(f) for f in re.findall(r'^\s*\d+:\s+(-\d+\.\d+)\s+cm', block, re.M)]
+                if len(vals['imag']) != 1:
+                    missing.append('tsopt.out has %d imaginary frequencies (need exactly 1)' % len(vals['imag']))
+        else:
+            missing.append(name + '.out missing (job not run?)')
+        species[name] = vals
+    if not any(species.values()):
+        return None
+    rows = []
+    for label, get in (('electronic energy E', lambda s: s['E']), ('E + zero-point energy', lambda s: s['E'] + s['ZPE']),
+                       ('enthalpy H (298 K)', lambda s: s['H']), ('Gibbs energy G (298 K, 1 atm)', lambda s: s['G'])):
+        have = species['butadiene'] and species['ethene']
+        react = get(species['butadiene']) + get(species['ethene']) if have else None
+        barrier = '%.1f' % ((get(species['tsopt']) - react) * HARTREE_TO_KJ) if react and species['tsopt'] else 'MISSING'
+        reaction = '%.1f' % ((get(species['cyclohexene']) - react) * HARTREE_TO_KJ) if react and species['cyclohexene'] else 'MISSING'
+        rows.append([label, barrier, reaction])
+    imag = species['tsopt'].get('imag') if species['tsopt'] else None
+    rows.append(['imaginary frequency of the TS (cm-1)', ', '.join('%.1f' % f for f in imag) if imag else 'MISSING', ''])
+    return ['PBE0-D3(BJ)/def2-SVP', 'barrier (kJ/mol)', 'reaction energy (kJ/mol)'], rows, missing
+
+
 def classifier_lines(model):
     """The score tables printed by one classifier script, or None if there is no log."""
     path = os.path.join(ROOT, 'ml_classifier', model + '.out')
@@ -475,18 +475,14 @@ ASSIGNMENTS = {
         [table('enthalpies of reaction (kJ/mol)', thermochem_table, QM_HINT + ' (the mp2 folder also needs the -ccsdt jobs)')]),
     'metal_carbonyls': ('Metal carbonyls (ORCA)',
         [table('CO stretch, bond order, HOMO energy', carbonyl_table, QM_HINT)]),
-    'qm_diels_alder': ('Diels-Alder reaction (PySCF)', [
-        figure('qm_diels_alder/scan.png', 'Energy along the reaction coordinate (both forming C-C bonds equal).',
-               make=('qm_diels_alder', ['plot_scan.py']), inputs=['qm_diels_alder/scan.csv', 'qm_diels_alder/thermo.json'],
-               hint='Run steps 1 and 2 (sbatch 01_optimise.sh, sbatch 02_scan.sh), then python plot_scan.py.'),
-        figure('qm_diels_alder/ts.png', 'The transition state (forming bonds dashed, in Angstrom).',
-               make=('qm_diels_alder', ['draw_molecule.py', 'geometries/ts.xyz', 'ts.png', '--forming']),
-               inputs=['qm_diels_alder/geometries/ts.xyz'],
-               hint='Run step 3 with your highest scan point: sbatch 03_ts_optimise.sh scan/scan_rX.XX.xyz'),
-        table('thermochemistry (steps 1 and 3)', diels_alder_thermo_table,
-              'Needs thermo.json from steps 1 and 3.'),
-        table('barrier and reaction energy by method', diels_alder_table,
-              'Needs single_points.json from step 5 (sbatch 05_single_points.sh).')]),
+    'qm_diels_alder': ('Diels-Alder reaction (ORCA)', [
+        figure('qm_diels_alder/scan.png', 'Relaxed scan of the two forming C-C bonds. Label the reactants, the approximate transition state and the products.',
+               make=('qm_diels_alder', ['plot_scan.py']), inputs=['qm_diels_alder/scan.relaxscanact.dat'],
+               hint='Run sbatch scan.sh, then python plot_scan.py in qm_diels_alder.'),
+        figure('qm_diels_alder/ts.png', 'The transition state, made with VMD (CPK representation).',
+               hint='Make the image of the transition state in VMD and save it as qm_diels_alder/ts.png.'),
+        table('barrier and reaction energy', diels_alder_table,
+              QM_HINT + ' (tsopt needs tsinitial.xyz from the scan maximum)')]),
     'rdf_water_methane': ('Radial distribution functions: water and methane', [
         figure('rdf_water_methane/rdf_water_methane.png', 'g(r) of TIP4P water (red) and methane (blue).',
                make=('rdf_water_methane', ['plot.py']),

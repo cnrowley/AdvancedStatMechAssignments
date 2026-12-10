@@ -30,6 +30,9 @@ $EBROOTORCA/orca h2o.inp > h2o.out
 $EBROOTORCA/orca h2.inp > h2.out
 $EBROOTORCA/orca o2.inp > o2.out
 $EBROOTORCA/orca n2.inp > n2.out
+$EBROOTORCA/orca co.inp > co.out
+$EBROOTORCA/orca c2h4.inp > c2h4.out
+$EBROOTORCA/orca c2h6.inp > c2h6.out
 
 $EBROOTORCA/orca co2-ccsdt.inp > co2-ccsdt.out
 $EBROOTORCA/orca ch4-ccsdt.inp > ch4-ccsdt.out
@@ -38,3 +41,6 @@ $EBROOTORCA/orca h2o-ccsdt.inp > h2o-ccsdt.out
 $EBROOTORCA/orca h2-ccsdt.inp > h2-ccsdt.out
 $EBROOTORCA/orca o2-ccsdt.inp > o2-ccsdt.out
 $EBROOTORCA/orca n2-ccsdt.inp > n2-ccsdt.out
+$EBROOTORCA/orca co-ccsdt.inp > co-ccsdt.out
+$EBROOTORCA/orca c2h4-ccsdt.inp > c2h4-ccsdt.out
+$EBROOTORCA/orca c2h6-ccsdt.inp > c2h6-ccsdt.out

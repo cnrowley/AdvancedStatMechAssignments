@@ -71,7 +71,7 @@ Windows users can use the same command in PowerShell, or a program such as WinSC
 
 ## Python packages on the cluster
 
-Nothing to install. Each job script that needs extra Python packages (scikit-learn, MDTraj, PySCF) starts with `source ../job_env.sh <packages>`, which loads the cluster modules and builds a small temporary environment from the Alliance's prebuilt packages inside the job (no internet needed, nothing left in your home directory). Do not use `pip install --user`: packages in `~/.local` can clash with the cluster's numpy and give errors such as `numpy.dtype size changed`.
+Nothing to install. Each job script that needs extra Python packages (scikit-learn, MDTraj, MDAnalysis) starts with `source ../job_env.sh <packages>`, which loads the cluster modules and builds a small temporary environment from the Alliance's prebuilt packages inside the job (no internet needed, nothing left in your home directory). Do not use `pip install --user`: packages in `~/.local` can clash with the cluster's numpy and give errors such as `numpy.dtype size changed`.
 
 ## Running jobs on the cluster
 
@@ -104,7 +104,7 @@ NAMD jobs load `StdEnv/2023 intel/2023.2.1 namd-multicore/2.14`. If a module is 
 | `chignolin_folding_amber` | Amber (hydrogen-mass repartitioning): folding of chignolin (CLN025), fraction of native contacts |
 | `qm_interaction`, `qm_interaction_orca` | Gaussian and ORCA interaction energies (Ar, CO₂, water, NaCl) |
 | `qm_sn2` | ORCA: F⁻ + CH₃Cl scan, TS, IRC |
-| `qm_diels_alder` | PySCF: Diels-Alder reaction of butadiene with ethene: transition state, reaction-coordinate scan, method and basis-set benchmark, free energy barrier |
+| `qm_diels_alder` | ORCA: Diels-Alder reaction of butadiene with ethene: relaxed scan of the two forming bonds, transition state (Optts), frequencies, barrier |
 | `qm_thermochem` | thermochemistry with HF, MP2, PBE, PBE0 |
 | `metal_carbonyls` | ORCA: HOMO energies of M(CO)ₙ |
 | `monte_carlo`, `ml_classifier`, `ml_melting_point`, `termproject` | Monte Carlo, machine-learning and term-project material |

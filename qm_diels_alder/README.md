@@ -1,76 +1,61 @@
 # qm_diels_alder
 
-A transition-state study of the **Diels-Alder reaction of 1,3-butadiene with ethene** to give cyclohexene:
+A transition-state study of the **Diels-Alder reaction of 1,3-butadiene with ethene** to give cyclohexene, with **ORCA 6.0.1** at PBE0-D3(BJ)/def2-SVP:
 
     CH2=CH-CH=CH2  +  CH2=CH2   ->   cyclohexene
 
-It is a neutral reaction between two molecules (bimolecular) with a real barrier, so its reaction coordinate can be followed with a scan. It is done with the Python package **PySCF** (not Gaussian or ORCA).
+It is a neutral reaction between two molecules (bimolecular) with a real barrier, so its reaction coordinate can be followed with a relaxed scan. The strategy is the same as in `qm_sn2`: scan, find the maximum yourself, optimise the transition state from it, and check it with frequencies.
 
-The calculation is split into **five steps**. Each step is a Python script with a Slurm job script of the same name. Read the Python script before you submit it: the comments explain what it does. Steps 1 and 2 are independent, so submit them together.
+## Steps (run in this order)
+| step | input | job |
+|---|---|---|
+| 1 | `butadiene.inp`, `ethene.inp` | optimise the reactants and compute frequencies (`sbatch reactants.sh`) |
+| 2 | `cyclohexene.inp` | optimise the product and compute frequencies (`sbatch products.sh`) |
+| 3 | `scan.inp` | relaxed scan: both forming C-C bonds are moved together from 3.0 to 1.5 Angstrom in 16 points, everything else is optimised (`sbatch scan.sh`) |
+| 4 | `plot_scan.py` | **you** plot the scan, find its highest point and copy that structure: `cp scan.NNN.xyz tsinitial.xyz` |
+| 5 | `tsopt.inp` | optimise the transition state (`Optts`) and compute frequencies (`sbatch tsopt.sh`) |
+| 6 | `summary.py` | barrier and reaction energy (electronic, with zero-point energy, enthalpy and Gibbs energy) |
 
-## Files
-| file | purpose |
-|---|---|
-| `load_env.sh` | loaded by every job script (modules and environment) |
-| `common.py` | helper functions used by all the steps (read it once; you do not run it) |
-| `01_optimise.py` `.sh` | optimise butadiene, ethene and cyclohexene; frequencies and thermochemistry |
-| `02_scan.py` `.sh` | relaxed scan of the reaction coordinate: both forming C-C bonds held at the same r |
-| `plot_scan.py` | **you** plot the scan and find its highest point |
-| `03_ts_optimise.py` `.sh` | transition-state optimisation starting from **your** highest point; must give exactly one imaginary frequency |
-| `04_check_ts.py` `.sh` | pushes the transition state both ways along its imaginary mode and optimises: does it reach cyclohexene? |
-| `05_single_points.py` `.sh` | energies with other methods and basis sets (DFT, HF, MP2, CCSD(T)) |
-| `summary.py` | barrier and reaction energy of every method, and the thermochemistry |
-| `draw_molecule.py` | makes a picture of a structure from an `.xyz` file |
+Steps 1 to 3 are independent: submit them together.
 
 ## How to run
-Edit the `--account` line in each `.sh` file to your own allocation. The times and memory in them are estimates: raise `--time` or `--mem` if a job is stopped.
-
+Edit the `--account` line in each `.sh` file to your own allocation before submitting. The `.sh` files are Slurm job scripts; submit one with `sbatch name.sh` and check progress with `squeue -u $USER`.
 ```bash
-sbatch 01_optimise.sh                        # step 1: about 10 minutes
-sbatch 02_scan.sh                            # step 2: about an hour. Output: scan/ and scan.csv
-squeue -u $USER                              # is it still running? Progress is in the .log files
+sbatch reactants.sh
+sbatch products.sh
+sbatch scan.sh
 ```
-
-**Find the transition state guess (on the cluster, after steps 1 and 2 have finished):**
+When the scan has finished, plot it and find the highest point:
 ```bash
 module load StdEnv/2023 python/3.11 scipy-stack/2023b
-python plot_scan.py                          # writes scan.png and scan.pdf, and prints the values
+python plot_scan.py                  # prints a table of points, writes scan.png and scan.pdf
 ```
-Download `scan.png` (see below), look at the curve, and read off the value of r at its **highest point**. The geometry at that point is the file `scan/scan_rX.XX.xyz` with that r. (The files are named by r: for r = 2.30 it is `scan/scan_r2.30.xyz`.)
-
-**Continue with your highest point:**
+Download `scan.png`, look at the curve and write on it where the reactants, the approximate transition state and the products are. Read the point number NNN of the highest point from the printed table, then:
 ```bash
-sbatch 03_ts_optimise.sh scan/scan_rX.XX.xyz     # step 3: use YOUR file. Check 03_ts_optimise.log:
-                                                 #   it must report exactly one imaginary frequency
-sbatch 04_check_ts.sh                            # step 4: needs step 3
-sbatch 05_single_points.sh                       # step 5: needs steps 1 and 3 (it takes hours: CCSD(T))
-python summary.py                                # when everything is done
+cp scan.NNN.xyz tsinitial.xyz        # for example scan.009.xyz
+sbatch tsopt.sh
 ```
-If step 3 reports a number of imaginary frequencies other than one, it stops without writing the transition state. Check that you chose the highest point of the scan and submit it again.
-
-## Download your results and make the image of the transition state
-Run these on **your own computer**, not on the cluster (replace `USER` with your Alliance username, and the path with where the directory is on Nibi):
+Open `tsopt.out`. Check that it says `THE OPTIMIZATION HAS CONVERGED` and that the final list of vibrational frequencies has **exactly one imaginary (negative) frequency**. Then:
 ```bash
-mkdir -p qm_diels_alder && cd qm_diels_alder
-rsync -avz USER@nibi.alliancecan.ca:AdvancedStatMechAssignments/qm_diels_alder/ ./ --exclude='*.log' --exclude='__pycache__'
+python summary.py
 ```
-Then make the picture (needs Python with numpy and matplotlib), or open `geometries/ts.xyz` in a molecule viewer such as Avogadro, VMD, PyMOL or Jmol:
-```bash
-python draw_molecule.py geometries/ts.xyz ts.png --forming
-python draw_molecule.py geometries/ts.xyz ts_side.png --forming --view 0 0     # another angle
-```
-`ts.png` shows the transition state with the two forming C-C bonds as dashed lines and their lengths. In a viewer, open `ts_mode.xyz` to see the animation of the imaginary vibration. You can also do the same for `geometries/butadiene.xyz` and `cyclohexene.xyz` to compare (without `--forming`).
 
-Alternatively you can make the images on the cluster, where `python draw_molecule.py ...` works too, and download only the `.png` files.
+## The image of the transition state
+Make the animation of the imaginary mode, download the xyz file, open it in VMD, change the representation to CPK and save an image `ts.png`:
+```bash
+module purge
+module load StdEnv/2023 gcc/12.3 openmpi/4.1.5
+module load orca/6.0.1
+$EBROOTORCA/orca_pltvib tsopt.hess 6
+```
+In VMD, measure the two forming C-C bonds (Mouse > Label > Bonds) and write them on the printout.
 
 ## What to look at
-- **The scan.** Where is the maximum? Why do we hold both bonds at the same distance, and what would happen if we scanned only one? How does the optimised transition state (step 3) differ from the point you chose?
-- **The transition state.** Its geometry (the lengths of the two forming bonds, and are they equal?) in your picture, and the one imaginary frequency. What motion does it describe? Does it lead to cyclohexene (step 4)?
-- **The barrier and reaction energy** from each method (`python summary.py`), in kJ/mol. CCSD(T) is the reference: how far is each DFT functional from it? What does the D3 dispersion correction do to the barrier? Compare Hartree-Fock and MP2.
-- **Basis set convergence.** Compare def2-SVP, TZVP and QZVP with the same method. Which quantity is more sensitive to the basis set, the barrier or the reaction energy?
-- **From energy to a rate.** Use the thermochemistry (`summary.py`) to get the free energy barrier. Why is the free-energy barrier of a bimolecular reaction much larger than its electronic barrier? Estimate the rate constant with the Eyring equation.
+- **The scan.** Where is the maximum? Why do we move both bonds together (`Simul_Scan true`), and what would happen if we scanned only one? How does the optimised transition state differ from the point you chose?
+- **The transition state.** The lengths of the two forming bonds (are they equal? how do they compare with a normal C-C bond, 1.54 Angstrom?) and the one imaginary frequency. What motion does it describe?
+- **The barrier and reaction energy** in kJ/mol from `python summary.py`, with and without zero-point energy, enthalpy and Gibbs energy. Why is the Gibbs-energy barrier of a bimolecular reaction much larger than the electronic barrier? Estimate the rate constant with the Eyring equation.
 
 ## Notes
-- Geometries and frequencies use PBE0-D3(BJ)/def2-SVP with density fitting, which makes the calculation fast. The CCSD(T) energies leave the carbon 1s orbitals out of the correlation treatment (frozen core).
-- To repeat or add single points, edit the `JOBS` list in `05_single_points.py`. Entries already saved in `single_points.json` are skipped; name an entry on the command line to recompute it, for example `python 05_single_points.py mp2/def2-tzvp`.
-- Nothing needs installing: every job builds a temporary environment with PySCF from the Alliance's prebuilt packages (`load_env.sh`, `../job_env.sh`). If a job log says it could not install a package, tell your instructor rather than using `pip install --user`.
+- All jobs use 4 cores. The times in the `.sh` files are estimates: raise `--time` if a job is stopped.
+- The scan keeps the reactant complex planar-stacked, so the scan starts from a hand-built geometry of s-cis butadiene with ethene 2.9 Angstrom above it.
+- Atom numbers in `scan.inp` start at 0: atoms 0 and 3 are the end carbons of butadiene, atoms 10 and 11 the carbons of ethene.

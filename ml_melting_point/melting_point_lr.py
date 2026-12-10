@@ -44,6 +44,8 @@ grid_search = GridSearchCV(Ridge(), param_grid, cv=5, scoring='neg_mean_squared_
 grid_search.fit(X_train_scaled, y_train)
 
 best_ridge_model = grid_search.best_estimator_
+print("Optimal Hyperparameters:")
+print(grid_search.best_params_)
 
 # Step 5: predict the melting points of the held-out test molecules
 y_pred = best_ridge_model.predict(X_test_scaled)

@@ -147,29 +147,19 @@ double **readSeriesNAMD(char *fname, int &numSamples)
   
   numSamples=0;
 
+  // Each data line holds four numbers separated by spaces: step x y z.
+  // Comment lines (starting with #) and blank lines are skipped.
   while(getline(datafile,line))
     {
-      if(line.at(0)!='#')
-        {
-          try
-            {
-              string str2=line.substr(15,23);
-              seriesX.push_back(atof(str2.c_str()));
-
-              string str3=line.substr(37,23);
-              seriesY.push_back(atof(str3.c_str()));
-
-              string str4=line.substr(61,23);
-              seriesZ.push_back(atof(str4.c_str()));
-	      
-              ++numSamples;
-	      
-            }
-          catch (exception& e)
-            {
-              break;
-            }
-        }
+      double step, x, y, z;
+      if(line.empty() || line[0]=='#')
+        continue;
+      if(sscanf(line.c_str(), "%lf %lf %lf %lf", &step, &x, &y, &z)!=4)
+        continue;
+      seriesX.push_back(x);
+      seriesY.push_back(y);
+      seriesZ.push_back(z);
+      ++numSamples;
     }
  
     if( (crd=(double **) calloc(numSamples, sizeof(double *)))==NULL)
@@ -324,7 +314,7 @@ int main(int argc, char **argv)
     int stride=100;
     int nframes;
     int imaging=0;
-    double L;
+    double L=0.0;     // box length; 0 means the trajectory is already unwrapped
     int c;
     
     int *msd_counter;
@@ -424,7 +414,8 @@ int main(int argc, char **argv)
 	  }
       }
 
-    for(i=0;i<maxT;++i)
+    // print only the lags that exist in this trajectory
+    for(i=0;i<maxT && msd_counter[i]>0;++i)
       {
 	msd[i]/=msd_counter[i];
 	cout << i << " " << msd[i] << endl;
